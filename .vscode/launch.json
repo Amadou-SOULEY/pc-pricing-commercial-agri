@@ -1,0 +1,11 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "Pipeline données réelles", "type": "debugpy", "request": "launch", "module": "iard_pricing.cli", "args": ["run-real"], "console": "integratedTerminal" },
+    { "name": "Pipeline simulé (config CI rapide)", "type": "debugpy", "request": "launch", "module": "iard_pricing.cli", "args": ["run", "--config", "configs/ci.yaml"], "console": "integratedTerminal" },
+    { "name": "Téléchargement des données", "type": "debugpy", "request": "launch", "module": "iard_pricing.cli", "args": ["data", "download"], "console": "integratedTerminal" },
+    { "name": "API de cotation", "type": "debugpy", "request": "launch", "module": "uvicorn", "args": ["iard_pricing.api.app:app", "--reload", "--port", "8000"] },
+    { "name": "Dashboard Streamlit", "type": "debugpy", "request": "launch", "module": "streamlit", "args": ["run", "dashboard/app.py"], "console": "integratedTerminal", "justMyCode": true },
+    { "name": "Tests", "type": "debugpy", "request": "launch", "module": "pytest", "args": ["-x", "-p", "no:warnings"] }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Télécharger les données réelles", "type": "shell", "command": "iard data download", "problemMatcher": [] },
+    { "label": "Télécharger Météo-France (façade atlantique)", "type": "shell", "command": "iard data download --skip-gaspar --meteo 29 22 56 35 44 85 17 33 40 64 50 14 76 80 62 59", "problemMatcher": [] },
+    { "label": "Pipeline données réelles", "type": "shell", "command": "iard run-real", "group": "build", "problemMatcher": [] },
+    { "label": "Pipeline portefeuille simulé", "type": "shell", "command": "iard run --config configs/base.yaml", "problemMatcher": [] },
+    { "label": "Tests + couverture", "type": "shell", "command": "pytest --cov -p no:warnings", "group": "test", "problemMatcher": [] },
+    { "label": "Lint (ruff)", "type": "shell", "command": "ruff check src tests", "problemMatcher": [] },
+    { "label": "Dashboard", "type": "shell", "command": "streamlit run dashboard/app.py", "problemMatcher": [] }
+  ]
+}

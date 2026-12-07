@@ -1,0 +1,7 @@
+{
+  "name": "iard-pricing",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -e '.[api,dashboard,data,dev]' && pre-commit install",
+  "forwardPorts": [8000, 8501],
+  "customizations": { "vscode": { "extensions": ["ms-python.python", "charliermarsh.ruff", "ms-toolsai.jupyter"] } }
+}

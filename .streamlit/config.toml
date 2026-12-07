@@ -1,0 +1,19 @@
+# Configuration Streamlit du projet (lue automatiquement si l'on lance streamlit depuis la racine du dépôt).
+[theme]
+# Couleur d'accent : boutons, curseurs, onglet actif (bleu de la palette des graphiques).
+primaryColor = "#257de0"
+# Fond principal et fond secondaire (barre latérale, encadrés).
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f7fa"
+# Couleur du texte.
+textColor = "#191919"
+# Police sans empattement, lisible pour des tableaux chiffrés.
+font = "sans serif"
+
+[server]
+# Pas d'ouverture automatique du navigateur dans un conteneur ; en local, Streamlit affiche l'URL.
+headless = true
+
+[browser]
+# Pas d'envoi de statistiques d'usage.
+gatherUsageStats = false

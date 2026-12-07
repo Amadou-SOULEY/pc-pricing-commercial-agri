@@ -1,0 +1,14 @@
+# Configuration réduite pour la CI et les tests de bout en bout (exécution < 1 min).
+extends: base.yaml
+simulation:
+  n_communes: 150
+  n_policies_mrp: 3000
+  n_policies_agri: 1200
+models:
+  penalized:
+    lambdas: [0.0, 0.002, 0.01]
+    n_folds: 2
+  gbm:
+    n_estimators: 80
+climate:
+  n_simulated_years: 2000

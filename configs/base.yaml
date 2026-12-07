@@ -1,0 +1,61 @@
+# Configuration de référence du pipeline de tarification IARD Pro & Agri.
+# Toutes les valeurs sont surchargeables (cf. configs/ci.yaml) et tracées dans le registre de modèles.
+seed: 2026
+output_dir: outputs
+
+simulation:
+  first_year: 2019
+  last_year: 2025
+  history_start_year: 1990        # catalogue d'événements climatiques "historique profond"
+  n_communes: 800
+  n_policies_mrp: 25000           # portefeuille initial MRP
+  n_policies_agri: 9000           # portefeuille initial Agricole
+  new_business_rate: 0.14
+  base_lapse_rate: 0.09
+  price_elasticity: 2.5           # sensibilité de la résiliation à l'écart prix/marché
+  drift_start_year: 2023          # début de la dérive de mix (canal courtier, restauration)
+
+split:
+  train_until_year: 2023          # validation out-of-time : 2024-2025
+
+models:
+  frequency_features_mrp: [secteur, surface_bin, ca_bin, type_construction, protection_incendie, alarme_vol, age_batiment_bin, franchise, canal, zone_inondable, region]
+  frequency_features_agri: [orientation, sau_bin, valeur_materiel_bin, age_materiel_bin, stockage_fourrage, photovoltaique, franchise, canal, region]
+  severity_features_mrp: [secteur, capital_bin, type_construction, protection_incendie, franchise]
+  severity_features_agri: [orientation, valeur_batiments_bin, valeur_materiel_bin, franchise]
+  penalized:
+    lambdas: [0.0, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02]
+    lambdas_real: [0.0001, 0.0003, 0.001, 0.003]   # freMTPL2 (données réelles, 680 000 contrats)
+    n_folds: 3
+  gbm:
+    n_estimators: 400
+    learning_rate: 0.04
+    num_leaves: 15
+    min_child_samples: 200
+    subsample: 0.8
+    colsample_bytree: 0.8
+
+zonier:
+  bandwidth_km: 35
+  credibility_k: 40               # constante de Bühlmann-Straub (en années-polices équivalentes de sinistres)
+  n_zones: 6
+
+climate:
+  inflation_rate: 0.035           # indexation as-if (indice FFB simulé)
+  n_simulated_years: 20000
+  return_periods: [10, 20, 50, 100, 200]
+
+tariff:
+  expense_ratio: 0.28             # frais (acquisition + gestion)
+  target_margin: 0.04
+  claims_inflation: 0.03          # indexation as-if des charges attritionnelles (vision dernière année)
+  minimum_premium_mrp: 250
+  minimum_premium_agri: 400
+  renewal_cap: 0.15               # lissage : hausse max +15 % / an au renouvellement
+  renewal_floor: -0.10
+
+monitoring:
+  psi_warning: 0.10
+  psi_alert: 0.25
+  reconciliation_tolerance: 0.005 # 0,5 % d'écart relatif toléré
+  sp_alert: 0.75
