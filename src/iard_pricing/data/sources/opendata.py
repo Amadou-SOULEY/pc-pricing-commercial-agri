@@ -38,7 +38,13 @@ GASPAR_COLUMNS = {
     "libelle_risque": ["libelle_risque", "lib_risque_jo", "libelle_risque_jo", "lib_risque"],
     "date_debut": ["date_debut", "dat_deb", "date_debut_evt", "dat_debut_evt"],
     "date_fin": ["date_fin", "dat_fin", "date_fin_evt", "dat_fin_evt"],
-    "date_arrete": ["date_arrete", "dat_pub_arrete", "date_publication_arrete", "dat_arrete", "date_signature_arrete"],
+    "date_arrete": [
+        "date_arrete",
+        "dat_pub_arrete",
+        "date_publication_arrete",
+        "dat_arrete",
+        "date_signature_arrete",
+    ],
 }
 
 

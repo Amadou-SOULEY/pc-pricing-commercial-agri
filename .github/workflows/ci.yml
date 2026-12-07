@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      - run: pip install -e ".[api,data,dev]"
+      - run: pip install -e ".[api,dashboard,data,dev]"
       - run: pytest --cov --cov-report=xml -p no:warnings
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
