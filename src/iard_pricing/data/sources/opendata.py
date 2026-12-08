@@ -30,7 +30,9 @@ METEO_DATASET = "donnees-climatologiques-de-base-quotidiennes"
 GEO_API = "https://geo.api.gouv.fr/communes"
 METRO_DEPARTMENTS = [f"{i:02d}" for i in range(1, 96) if i != 20] + ["2A", "2B"]
 
-# Normalisation des intitulés de colonnes GASPAR (les noms varient selon les millésimes)
+# Normalisation des intitulés de colonnes GASPAR (les noms varient selon les millésimes).
+# Chaque liste commence par le nom canonique, puis les variantes connues : ancien format (« cod_commune »,
+# « dat_deb »...) et format Géorisques diffusé depuis fin 2026 (« code_commune », « id_gaspar »...).
 GASPAR_COLUMNS = {
     "code_insee": ["code_insee", "cod_commune", "code_commune", "cod_insee", "insee"],
     "commune": ["commune", "lib_commune", "libelle_commune", "nom_commune"],

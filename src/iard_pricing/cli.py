@@ -34,6 +34,17 @@ def main(argv: list[str] | None = None) -> int:
     rr.add_argument("--name", default=None)
     rr.add_argument("--skip-pricing", action="store_true", help="Ne refait pas la partie freMTPL2 (longue)")
     rr.add_argument("--export-bases", action="store_true", help="Exporte les bases en CSV pour SAS / R")
+    rr.add_argument(
+        "--lang",
+        choices=["fr", "en"],
+        default="fr",
+        help="Langue du rapport et des graphiques (fr par défaut)",
+    )
+    rr.add_argument(
+        "--annotate",
+        action="store_true",
+        help="Produit aussi un rapport annoté privé (commentaires de notes_privees/, non publiés)",
+    )
     dl = sub.add_parser("data", help="Téléchargement des données réelles")
     dl.add_argument("action", choices=["download"])
     dl.add_argument("--raw", default="data/raw")
@@ -70,8 +81,18 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "run-real":
         from iard_pricing.pipeline_real import run_real
 
-        art = run_real(load_config(args.config), args.raw, args.name, args.skip_pricing, args.export_bases)
-        print(f"Rapport : {art.run_dir / 'rapport_donnees_reelles.html'}")
+        art = run_real(
+            load_config(args.config),
+            args.raw,
+            args.name,
+            args.skip_pricing,
+            args.export_bases,
+            args.lang,
+            args.annotate,
+        )
+        print(f"Rapport : {art.run_dir / art.metrics['rapport']}")
+        if args.annotate:
+            print(f"Rapport annoté (privé) : {art.run_dir / art.metrics['rapport_annote']}")
     elif args.cmd == "data":
         from iard_pricing.data.sources import casdatasets, opendata
 

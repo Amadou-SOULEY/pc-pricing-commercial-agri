@@ -27,8 +27,11 @@ from outils.formats import nombre, pourcent
 # Graphiques.
 from outils.graphiques import BLEU, ORANGE, VIOLET, courbe
 
+# Traduction des libellés et des tableaux (français par défaut, anglais en option).
+from outils.langue import tableau, tr
+
 # Titre.
-st.title("Sinistres graves d'entreprises")
+st.title(tr("Sinistres graves d'entreprises"))
 
 # Dernier run sur données réelles.
 run = run_reel()
@@ -43,15 +46,17 @@ bandeau_run(run, "Données réelles FFSA (CASdatasets)")
 # Choix du jeu de données.
 with st.sidebar:
     # Intertitre.
-    st.header("Jeu de données")
+    st.header(tr("Jeu de données"))
     # Incendie d'entreprises (MRP incendie) ou pertes d'exploitation (garantie PE de la MRP).
     jeu = st.radio(
-        "Garantie",
+        tr("Garantie"),
         ["incendie_entreprises", "pertes_exploitation"],
-        format_func=lambda j: {
-            "incendie_entreprises": "Incendie d'entreprises (1982-1996)",
-            "pertes_exploitation": "Pertes d'exploitation (1985-2000)",
-        }[j],
+        format_func=lambda j: tr(
+            {
+                "incendie_entreprises": "Incendie d'entreprises (1982-1996)",
+                "pertes_exploitation": "Pertes d'exploitation (1985-2000)",
+            }[j]
+        ),
     )
 
 # Paramètres GPD estimés par le pipeline (models/large_losses.py::GPDTail).
@@ -63,30 +68,38 @@ u, xi, sigma, lam = gpd["seuil"], gpd["forme_xi"], gpd["echelle_sigma"], gpd["de
 # Quatre indicateurs.
 c1, c2, c3, c4 = st.columns(4)
 # Seuil u retenu (en k€ 2007).
-c1.metric("Seuil u", f"{nombre(u)} k€")
+c1.metric(tr("Seuil u"), f"{nombre(u)} k€")
 # Indice de queue ξ, avec son intervalle bootstrap à 90 %.
 c2.metric(
-    "Forme ξ",
+    tr("Forme ξ"),
     nombre(xi, 2),
-    help=f"IC 90 % bootstrap : [{nombre(gpd['xi_ic90_bas'], 2)} ; {nombre(gpd['xi_ic90_haut'], 2)}]",
+    help=tr(
+        "IC 90 % bootstrap : [{bas} ; {haut}]",
+        bas=nombre(gpd["xi_ic90_bas"], 2),
+        haut=nombre(gpd["xi_ic90_haut"], 2),
+    ),
 )
 # Échelle σ.
-c3.metric("Échelle σ", f"{nombre(sigma)} k€")
+c3.metric(tr("Échelle σ"), f"{nombre(sigma)} k€")
 # Nombre moyen de dépassements par an (marché couvert par la FFSA).
-c4.metric("Dépassements / an", nombre(lam, 1))
+c4.metric(tr("Dépassements / an"), nombre(lam, 1))
 # Interprétation de ξ.
 st.caption(
-    f"ξ ≈ {nombre(xi, 2)} ≥ 0,5 : queue très lourde, variance théoriquement infinie. Un sinistre isolé peut représenter plusieurs années de charge : il faut écrêter et mutualiser."
+    tr(
+        "ξ ≈ {xi} ≥ 0,5 : queue très lourde, variance théoriquement infinie. Un sinistre isolé peut représenter "
+        "plusieurs années de charge : il faut écrêter et mutualiser.",
+        xi=nombre(xi, 2),
+    )
 )
 
 # ---------------------------------------------------------------- diagnostics du seuil
 # Intertitre.
-st.subheader("Choix du seuil")
+st.subheader(tr("Choix du seuil"))
 # Deux colonnes : excès moyen et stabilité de ξ.
 g1, g2 = st.columns(2)
 # Fonction d'excès moyen e(u) = E[X − u | X > u] : linéaire croissante pour une GPD avec ξ > 0.
 with g1:
-    st.markdown("**Fonction d'excès moyen**")
+    st.markdown(tr("**Fonction d'excès moyen**"))
     st.altair_chart(
         courbe(
             table(run, f"graves_{jeu}_exces_moyen"),
@@ -98,10 +111,10 @@ with g1:
         ),
         use_container_width=True,
     )
-    st.caption("Linéaire et croissante au-delà du seuil : signature d'une queue de Pareto (ξ > 0).")
+    st.caption(tr("Linéaire et croissante au-delà du seuil : signature d'une queue de Pareto (ξ > 0)."))
 # Stabilité de ξ estimé sur une grille de seuils.
 with g2:
-    st.markdown("**Stabilité de ξ selon le seuil**")
+    st.markdown(tr("**Stabilité de ξ selon le seuil**"))
     st.altair_chart(
         courbe(
             table(run, f"graves_{jeu}_stabilite_forme"),
@@ -115,12 +128,15 @@ with g2:
         use_container_width=True,
     )
     st.caption(
-        "On retient un seuil à partir duquel ξ est stable : plus haut, la variance d'estimation augmente (moins de points)."
+        tr(
+            "On retient un seuil à partir duquel ξ est stable : plus haut, la variance d'estimation augmente "
+            "(moins de points)."
+        )
     )
 
 # ---------------------------------------------------------------- niveaux de retour
 # Intertitre.
-st.subheader("Niveaux de retour")
+st.subheader(tr("Niveaux de retour"))
 # Grille de périodes de retour de 2 à 200 ans.
 periodes = np.array([2, 5, 10, 20, 50, 100, 200])
 # Formule POT : x_T = u + σ/ξ · ((T·λ)^ξ − 1).
@@ -142,19 +158,25 @@ st.altair_chart(
     use_container_width=True,
 )
 # Calculateur : période de retour choisie par l'utilisateur.
-T = st.slider("Période de retour (ans)", 2, 500, 100)
+T = st.slider(tr("Période de retour (ans)"), 2, 500, 100)
 # Niveau correspondant.
 x_T = u + sigma / xi * ((T * lam) ** xi - 1)
 # Résultat en M€.
-st.metric(f"Sinistre de période de retour {T} ans (échelle du marché)", f"{nombre(x_T / 1000, 1)} M€ (2007)")
+st.metric(
+    tr("Sinistre de période de retour {T} ans (échelle du marché)", T=T),
+    tr("{montant} M€ (2007)", montant=nombre(x_T / 1000, 1)),
+)
 # Avertissement méthodologique.
 st.caption(
-    "Échelle marché (toutes sociétés FFSA) : pour un assureur, λ est proportionnel à sa part de marché ; l'extrapolation au-delà de 2 à 3 fois la durée d'observation est très incertaine."
+    tr(
+        "Échelle marché (toutes sociétés FFSA) : pour un assureur, λ est proportionnel à sa part de marché ; "
+        "l'extrapolation au-delà de 2 à 3 fois la durée d'observation est très incertaine."
+    )
 )
 
 # ---------------------------------------------------------------- écrêtement interactif
 # Intertitre.
-st.subheader("Écrêtement et chargement de mutualisation")
+st.subheader(tr("Écrêtement et chargement de mutualisation"))
 # Montants individuels (si les données brutes sont présentes localement).
 x = (
     sinistres_graves_bruts(jeu)["charge_keur_2007"].to_numpy()
@@ -163,10 +185,12 @@ x = (
 )
 # Sans données brutes : on affiche la table pré-calculée.
 if x is None:
-    st.dataframe(table(run, f"graves_{jeu}_ecretement"), hide_index=True, use_container_width=True)
+    st.dataframe(tableau(table(run, f"graves_{jeu}_ecretement")), hide_index=True, use_container_width=True)
 else:
     # Plafond choisi par quantile (plus parlant qu'un montant).
-    q = st.slider("Plafond d'écrêtement (quantile des sinistres)", 0.80, 0.999, 0.99, 0.001, format="%.3f")
+    q = st.slider(
+        tr("Plafond d'écrêtement (quantile des sinistres)"), 0.80, 0.999, 0.99, 0.001, format="%.3f"
+    )
     # Montant du plafond.
     plafond = float(np.quantile(x, q))
     # Charge au-delà du plafond rapportée à la charge écrêtée : E[(X − c)+] / E[min(X, c)].
@@ -176,16 +200,25 @@ else:
     # Trois indicateurs.
     e1, e2, e3 = st.columns(3)
     # Plafond.
-    e1.metric("Plafond", f"{nombre(plafond)} k€")
+    e1.metric(tr("Plafond"), f"{nombre(plafond)} k€")
     # Chargement à appliquer à la prime pure écrêtée.
-    e2.metric("Chargement graves", pourcent(chargement))
+    e2.metric(tr("Chargement graves"), pourcent(chargement))
     # Concentration de la charge.
-    e3.metric("Part de la charge au-delà du plafond", pourcent(part))
+    e3.metric(tr("Part de la charge au-delà du plafond"), pourcent(part))
     # Lecture.
     st.caption(
-        f"Les {pourcent(1 - q, 1)} de sinistres les plus graves portent {pourcent(part)} de la charge : on modélise la prime pure sur les charges écrêtées (segmentation stable) et on mutualise l'excédent par un chargement uniforme de {pourcent(chargement)}."
+        tr(
+            "Les {part_sinistres} de sinistres les plus graves portent {part} de la charge : on modélise la prime "
+            "pure sur les charges écrêtées (segmentation stable) et on mutualise l'excédent par un chargement "
+            "uniforme de {chargement}.",
+            part_sinistres=pourcent(1 - q, 1),
+            part=pourcent(part),
+            chargement=pourcent(chargement),
+        )
     )
 
 # Profil annuel (nombre, charge, maximum) : contrôle de cohérence des données.
-with st.expander("Profil annuel des sinistres"):
-    st.dataframe(table(run, f"graves_{jeu}_profil_annuel"), hide_index=True, use_container_width=True)
+with st.expander(tr("Profil annuel des sinistres")):
+    st.dataframe(
+        tableau(table(run, f"graves_{jeu}_profil_annuel")), hide_index=True, use_container_width=True
+    )

@@ -56,6 +56,23 @@ def test_catnat_events_and_zonier(gaspar):
     assert s.query("annee == 1999 and peril == 'inondation'")["reconnaissances"].item() == 2
 
 
+# Même contenu au format Géorisques diffusé depuis fin 2026 (noms de colonnes renommés)
+GASPAR_CSV_2026 = GASPAR_CSV.replace(
+    "cod_nat_catnat;cod_commune;lib_commune;num_risque_jo;lib_risque_jo;dat_deb;dat_fin;dat_pub_arrete;dat_pub_jo;dat_maj",
+    "id_gaspar;code_commune;commune;num_risque_jo;libelle_risque;date_debut;date_fin;date_signature_arrete;"
+    "date_publication_jo;date_modification",
+)
+
+
+def test_read_gaspar_format_2026(tmp_path):
+    p = tmp_path / "gaspar_catnat.csv"
+    p.write_text(GASPAR_CSV_2026, encoding="utf-8")
+    df = opendata.read_gaspar(p)
+    assert len(df) == 5 and df["code_insee"].iloc[0] == "33063"
+    assert {"code_catnat", "date_arrete"} <= set(df.columns)
+    assert (df["peril"] == "inondation").sum() == 2
+
+
 def test_pick_resource():
     res = [
         {

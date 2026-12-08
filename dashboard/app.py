@@ -14,10 +14,13 @@ from __future__ import annotations
 # streamlit : framework web Python, une page = un script exécuté de haut en bas à chaque interaction.
 import streamlit as st
 
+# Langue de l'interface : sélecteur (barre latérale) et fonction de traduction des libellés.
+from outils.langue import selecteur_langue, tr
+
 # Configuration de la page : DOIT être le premier appel Streamlit du script.
 st.set_page_config(
     # Titre de l'onglet du navigateur.
-    page_title="Pilotage technique IARD Pro & Agri",
+    page_title=tr("Pilotage technique IARD Pro & Agri"),
     # Icône de l'onglet.
     page_icon="📊",
     # Mise en page pleine largeur : les tableaux actuariels sont larges.
@@ -26,26 +29,30 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# Sélecteur de langue (français / anglais) : affiché avant la navigation pour que les titres des pages
+# soient déjà dans la langue choisie.
+selecteur_langue()
+
 # Déclaration des pages, regroupées par thème métier (les clés deviennent des intertitres du menu).
 navigation = st.navigation(
     {
         # Page d'accueil : présentation, sources, état des résultats.
-        "Présentation": [st.Page("pages/accueil.py", title="Accueil", icon="🏠", default=True)],
+        tr("Présentation"): [st.Page("pages/accueil.py", title=tr("Accueil"), icon="🏠", default=True)],
         # Missions « Piloter la rentabilité technique ».
-        "Pilotage de la rentabilité": [
-            st.Page("pages/rentabilite.py", title="Rentabilité technique (S/P)", icon="📈"),
-            st.Page("pages/reconciliation.py", title="Qualité & réconciliation", icon="🧮"),
-            st.Page("pages/antiselection.py", title="Anti-sélection & dérives", icon="🧭"),
+        tr("Pilotage de la rentabilité"): [
+            st.Page("pages/rentabilite.py", title=tr("Rentabilité technique (S/P)"), icon="📈"),
+            st.Page("pages/reconciliation.py", title=tr("Qualité & réconciliation"), icon="🧮"),
+            st.Page("pages/antiselection.py", title=tr("Anti-sélection & dérives"), icon="🧭"),
         ],
         # Missions « Sophistiquer la tarification » et « Innover grâce à la data ».
-        "Tarification": [
-            st.Page("pages/modeles.py", title="Modèles tarifaires", icon="🧠"),
-            st.Page("pages/cotation.py", title="Cotation d'un risque", icon="🧾"),
+        tr("Tarification"): [
+            st.Page("pages/modeles.py", title=tr("Modèles tarifaires"), icon="🧠"),
+            st.Page("pages/cotation.py", title=tr("Cotation d'un risque"), icon="🧾"),
         ],
         # Missions « Analyser les risques climatiques » et sinistres graves.
-        "Risques extrêmes": [
-            st.Page("pages/graves.py", title="Sinistres graves (EVT)", icon="🔥"),
-            st.Page("pages/climat.py", title="Risques climatiques", icon="🌪️"),
+        tr("Risques extrêmes"): [
+            st.Page("pages/graves.py", title=tr("Sinistres graves (EVT)"), icon="🔥"),
+            st.Page("pages/climat.py", title=tr("Risques climatiques"), icon="🌪️"),
         ],
     }
 )

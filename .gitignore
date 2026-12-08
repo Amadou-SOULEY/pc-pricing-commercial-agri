@@ -9,13 +9,17 @@ dist/
 .coverage
 coverage.xml
 .cache/
+# Ancrés à la racine : « data/ » seul exclurait aussi src/iard_pricing/data/
 /outputs/
-/data/
+/data/*
 !/data/.gitkeep
 *.rda
-
 *.pdf
 *.patch
-
+# Guides personnels de révision, non publiés
 docs/GUIDE_PAS_A_PAS.md
 docs/STEP_BY_STEP_GUIDE.md
+# Commentaires actuariels et rapports annotés : notes de révision personnelles, non publiées
+notes_privees/
+*_annote.html
+*_annotated.html

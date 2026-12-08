@@ -38,10 +38,11 @@ The project was designed around an AXA France job offer for a *pricing actuary, 
 | **Anticipate drift**, limit **adverse selection** | Price adequacy by decile (new business, lapses, loss ratio), mix PSI, frozen-model A/E by channel, CUSUM | `monitoring/antiselection.py`, `monitoring/drift.py` |
 | **Climate risk** on long history, **per peril** (windstorm, flood) | Cat Nat decrees since 1982 by peril, events, return periods, municipal flood zoning; Météo-France gusts since 1950 (GEV, storm days); on the simulated book: calibrated vulnerability, as-if 1990-2025, AEP/OEP, cat loading | `climate/` |
 | Excel, PowerPoint, **SAS, R, Python** | Python package; **SAS** `PROC GENMOD` replication; **R** `glm` cross-check; CSV exports | `sas/`, `r/` |
-| Code, data, **good development practice** | `src/` package, YAML config validated by Pydantic, 58 tests (89% coverage), ruff, pre-commit, Linux + Windows CI, Docker, dev container | see "Engineering" |
+| Code, data, **good development practice** | `src/` package, YAML config validated by Pydantic, 72 tests (89% coverage), ruff, pre-commit, Linux + Windows CI, Docker, dev container | see "Engineering" |
 | **Pass on knowledge**, mentor interns | Methodology notes, commented code, tests that double as examples | `docs/methodology.md` |
 
-> Code comments, the dashboard and the HTML reports are in French, the working language of the target team.
+> Code comments are in French, the working language of the target team. The dashboard and the real-data report are
+> available in English and French (`iard run-real --lang en`, language switch in the dashboard).
 
 ---
 
@@ -76,13 +77,11 @@ The project was designed around an AXA France job offer for a *pricing actuary, 
 
 ## Getting started (Windows / VS Code)
 
-> To rebuild the project yourself step by step, see the [step-by-step guide](docs/STEP_BY_STEP_GUIDE.md).
-
 ```powershell
-git clone <your-repo> ; cd pricing-iard-pro-agri
+git clone https://github.com/Amadou-SOULEY/pc-pricing-commercial-agri.git ; cd pc-pricing-commercial-agri
 python -m venv .venv ; .\.venv\Scripts\Activate.ps1
 .\scripts\run.ps1 install          # pip install -e ".[api,dashboard,data,dev]" + pre-commit
-.\scripts\run.ps1 test             # 58 tests
+.\scripts\run.ps1 test             # 72 tests
 ```
 
 In VS Code, **Terminal → Run Task** lists every command, and the **debug** configurations (`.vscode/launch.json`)
@@ -103,7 +102,7 @@ data source fails, the download logs a warning and carries on.
 ### 2. Run the pipelines
 
 ```powershell
-iard run-real                      # real data -> outputs/reel-*/rapport_donnees_reelles.html (about 4-15 min, 6 GB RAM)
+iard run-real --lang en            # real data -> outputs/reel-*/real_data_report.html (about 4-15 min, 6 GB RAM)
 iard run --config configs/base.yaml   # simulated portfolio -> outputs/<run>/rapport.html
 iard run-real --export-bases       # + CSV bases for the SAS / R cross-check
 ```
@@ -130,7 +129,8 @@ the factors applied.
 ## Streamlit dashboard
 
 The dashboard reads the pipeline outputs (`outputs/`) and presents them like a technical steering committee pack.
-Every line of code is commented.
+Every line of code is commented. A **Français / English** switch at the top of the sidebar changes the whole interface
+(titles, charts, tables, number formats); `IARD_LANG=en` starts it directly in English.
 
 | Section | Page | What it shows |
 |---|---|---|
@@ -149,9 +149,9 @@ streamlit run dashboard/app.py        # http://localhost:8501
 
 | | |
 |---|---|
-| ![Home](docs/images/dashboard_accueil.png) | ![Profitability](docs/images/dashboard_rentabilite.png) |
-| ![Adverse selection](docs/images/dashboard_antiselection.png) | ![Models](docs/images/dashboard_modeles.png) |
-| ![Quote](docs/images/dashboard_cotation.png) | ![Large losses](docs/images/dashboard_graves.png) |
+| ![Home](docs/images/dashboard_accueil_en.png) | ![Profitability](docs/images/dashboard_rentabilite_en.png) |
+| ![Adverse selection](docs/images/dashboard_antiselection_en.png) | ![Models](docs/images/dashboard_modeles_en.png) |
+| ![Quote](docs/images/dashboard_cotation_en.png) | ![Large losses](docs/images/dashboard_graves_en.png) |
 
 ---
 
@@ -176,13 +176,13 @@ src/iard_pricing/
 ├── pipeline.py               simulated-portfolio pipeline
 ├── pipeline_real.py          real-data pipeline
 └── cli.py                    `iard` command
-tests/        58 tests: ground-truth recovery, official-format parsers, mocked HTTP connectors, end-to-end pipeline, API and dashboard
+tests/        72 tests: ground-truth recovery, official-format parsers, mocked HTTP connectors, end-to-end pipeline, API and dashboard
 sas/ r/       SAS (PROC GENMOD) and R (glm) cross-checks
 dashboard/
 ├── app.py                    entry point: 4 sections, 8 pages
 ├── outils/                   result loading (cached), French number formats, Altair charts
 └── pages/                    home, profitability, reconciliation, adverse selection, models, quote, large losses, climate
-docs/         methodology, step-by-step guide, dashboard screenshots
+docs/         methodology, dashboard screenshots
 ```
 
 ## Engineering

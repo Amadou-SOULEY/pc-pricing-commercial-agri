@@ -28,12 +28,15 @@ from outils.formats import millions, nombre, pourcent
 # Palette.
 from outils.graphiques import BLEU, ORANGE, ROUGE, VERT_EAU, VIOLET
 
+# Traduction des libellés et des tableaux (français par défaut, anglais en option).
+from outils.langue import tableau, tr, valeur
+
 # Titre.
-st.title("Risques climatiques")
+st.title(tr("Risques climatiques"))
 
 # Deux onglets : données réelles et chaîne cat sur le simulé.
 reel_onglet, simule_onglet = st.tabs(
-    ["Open data : Cat Nat & tempêtes (réel)", "Chaîne cat du portefeuille (simulé)"]
+    [tr("Open data : Cat Nat & tempêtes (réel)"), tr("Chaîne cat du portefeuille (simulé)")]
 )
 
 # ---------------------------------------------------------------- onglet réel
@@ -46,16 +49,19 @@ with reel_onglet:
     if serie.empty:
         # Étapes à suivre pour alimenter l'onglet.
         st.info(
-            "Données Cat Nat absentes. Étapes : `iard data download` (GASPAR + communes), puis `iard run-real`."
+            tr(
+                "Données Cat Nat absentes. Étapes : `iard data download` (GASPAR + communes), puis `iard run-real`."
+            )
         )
     else:
         # Traçabilité.
         bandeau_run(run, "GASPAR / Météo-France")
         # Choix des périls affichés (inondation par défaut, péril majeur en MRP).
         perils = st.multiselect(
-            "Périls",
+            tr("Périls"),
             sorted(serie["peril"].unique()),
             default=[p for p in ("inondation", "secheresse") if p in set(serie["peril"])],
+            format_func=valeur,
         )
         # Couleurs fixes par péril.
         couleurs = {
@@ -65,17 +71,20 @@ with reel_onglet:
             "mouvement_terrain": VIOLET,
             "vent_cyclonique": ROUGE,
         }
+        # Noms de périls dans la langue de l'interface (couleurs associées au nom traduit).
+        couleurs = {valeur(p): c for p, c in couleurs.items()}
+        affiche = serie[serie["peril"].isin(perils)].assign(peril=lambda d: d["peril"].map(valeur))
         # Courbes : nombre de reconnaissances communales par année de survenance.
         st.altair_chart(
-            alt.Chart(serie[serie["peril"].isin(perils)])
+            alt.Chart(affiche)
             .mark_line(point=True, strokeWidth=2)
             .encode(
-                x=alt.X("annee:Q", title="Année de survenance", axis=alt.Axis(format="d")),
-                y=alt.Y("reconnaissances:Q", title="Reconnaissances communales"),
+                x=alt.X("annee:Q", title=tr("Année de survenance"), axis=alt.Axis(format="d")),
+                y=alt.Y("reconnaissances:Q", title=tr("Reconnaissances communales")),
                 color=alt.Color(
                     "peril:N",
                     scale=alt.Scale(domain=list(couleurs), range=list(couleurs.values())),
-                    title="Péril",
+                    title=tr("Péril"),
                 ),
                 tooltip=[
                     "annee:Q",
@@ -89,32 +98,41 @@ with reel_onglet:
         )
         # Lecture.
         st.caption(
-            "Les pics correspondent aux grands événements (ex. inondations de 1999, sécheresses 2003 et 2022). Les années récentes sont incomplètes : les arrêtés sont publiés avec retard."
+            tr(
+                "Les pics correspondent aux grands événements (ex. inondations de 1999, sécheresses 2003 et 2022). "
+                "Les années récentes sont incomplètes : les arrêtés sont publiés avec retard."
+            )
         )
         # Péril détaillé.
-        peril = st.selectbox("Péril détaillé", ["inondation", "secheresse", "submersion_marine"])
+        peril = st.selectbox(
+            tr("Péril détaillé"), ["inondation", "secheresse", "submersion_marine"], format_func=valeur
+        )
         # Deux colonnes : plus grands événements et périodes de retour.
         a, b = st.columns(2)
         # Événements les plus étendus.
         with a:
-            st.markdown("**Événements les plus étendus**")
+            st.markdown(tr("**Événements les plus étendus**"))
             st.dataframe(
-                table(run, f"catnat_{peril}_top_evenements"), hide_index=True, use_container_width=True
+                tableau(table(run, f"catnat_{peril}_top_evenements")),
+                hide_index=True,
+                use_container_width=True,
             )
         # Période de retour d'un événement touchant au moins N communes.
         with b:
-            st.markdown("**Période de retour selon l'étendue**")
+            st.markdown(tr("**Période de retour selon l'étendue**"))
             st.dataframe(
-                table(run, f"catnat_{peril}_periodes_retour"), hide_index=True, use_container_width=True
+                tableau(table(run, f"catnat_{peril}_periodes_retour")),
+                hide_index=True,
+                use_container_width=True,
             )
         # Zonier inondation communal (fréquence d'arrêtés crédibilisée vers le département).
         zon = table(run, "catnat_inondation_zonier_communes")
         # Carte si disponible.
         if not zon.empty:
             # Intertitre.
-            st.subheader("Zonier inondation communal")
+            st.subheader(tr("Zonier inondation communal"))
             # Choix des zones affichées (5 = la plus exposée).
-            zones = st.multiselect("Zones affichées", [1, 2, 3, 4, 5], default=[4, 5])
+            zones = st.multiselect(tr("Zones affichées"), [1, 2, 3, 4, 5], default=[4, 5])
             # Carte des centroïdes de communes des zones choisies.
             st.map(
                 zon[zon["zone_catnat"].isin(zones)].dropna(subset=["lat", "lon"]),
@@ -125,25 +143,32 @@ with reel_onglet:
             )
             # Synthèse par zone.
             st.dataframe(
-                table(run, "catnat_inondation_zonier_synthese"), hide_index=True, use_container_width=True
+                tableau(table(run, "catnat_inondation_zonier_synthese")),
+                hide_index=True,
+                use_container_width=True,
             )
             # Méthode.
             st.caption(
-                "Fréquence annuelle d'arrêtés par commune, crédibilisée vers la moyenne départementale (Z = n / (n + k)), puis classée en 5 zones. Usage : variable tarifaire ou chargement cat en MRP / Agri."
+                tr(
+                    "Fréquence annuelle d'arrêtés par commune, crédibilisée vers la moyenne départementale "
+                    "(Z = n / (n + k)), puis classée en 5 zones. Usage : variable tarifaire ou chargement cat en MRP / Agri."
+                )
             )
         # Tempêtes Météo-France si disponibles.
         tempetes = table(run, "tempete_top_evenements")
         # Affichage.
         if not tempetes.empty:
             # Intertitre.
-            st.subheader("Tempêtes : journées de vent généralisé")
+            st.subheader(tr("Tempêtes : journées de vent généralisé"))
             # Événements classés par sévérité (part des stations > 100 km/h x rafale maximale).
-            st.dataframe(tempetes, hide_index=True, use_container_width=True)
+            st.dataframe(tableau(tempetes), hide_index=True, use_container_width=True)
             # Niveaux de retour par station (ajustement GEV des maxima annuels).
-            st.markdown("**Rafales de période de retour 10, 50 et 100 ans par station (GEV)**")
+            st.markdown(tr("**Rafales de période de retour 10, 50 et 100 ans par station (GEV)**"))
             st.dataframe(
-                table(run, "tempete_niveaux_retour_stations").sort_values(
-                    "rafale_50ans_kmh", ascending=False
+                tableau(
+                    table(run, "tempete_niveaux_retour_stations").sort_values(
+                        "rafale_50ans_kmh", ascending=False
+                    )
                 ),
                 hide_index=True,
                 use_container_width=True,
@@ -155,18 +180,18 @@ with simule_onglet:
     run = run_simule()
     # Cas sans run.
     if run is None:
-        st.info("Lancez `iard run --config configs/base.yaml`.")
+        st.info(tr("Lancez `iard run --config configs/base.yaml`."))
     else:
         # Traçabilité.
         bandeau_run(run, "Portefeuille simulé")
         # Table des périodes de retour (AEP / OEP) par périmètre.
         rp = table(run, "climat_periodes_retour")
         # Choix du périmètre.
-        perimetre = st.radio("Périmètre", ["total", "mrp", "agri"], horizontal=True)
+        perimetre = st.radio(tr("Périmètre"), ["total", "mrp", "agri"], horizontal=True, format_func=valeur)
         # Filtre.
         r = rp[rp["perimetre"] == perimetre]
         # Perte annuelle moyenne (AAL) : base du chargement cat.
-        st.metric("Perte annuelle moyenne (AAL)", millions(r["perte_annuelle_moyenne"].iloc[0]))
+        st.metric(tr("Perte annuelle moyenne (AAL)"), millions(r["perte_annuelle_moyenne"].iloc[0]))
         # Format long : AEP et OEP en deux séries.
         long = r.melt(
             id_vars=["periode_retour"], value_vars=["AEP", "OEP"], var_name="courbe", value_name="perte"
@@ -178,10 +203,10 @@ with simule_onglet:
             .encode(
                 x=alt.X(
                     "periode_retour:Q",
-                    title="Période de retour (ans, échelle log)",
+                    title=tr("Période de retour (ans, échelle log)"),
                     scale=alt.Scale(type="log"),
                 ),
-                y=alt.Y("perte:Q", title="Perte (€)", axis=alt.Axis(format="~s")),
+                y=alt.Y("perte:Q", title=tr("Perte (€)"), axis=alt.Axis(format="~s")),
                 color=alt.Color(
                     "courbe:N", scale=alt.Scale(domain=["AEP", "OEP"], range=[BLEU, ORANGE]), title=None
                 ),
@@ -192,30 +217,40 @@ with simule_onglet:
         )
         # Définitions.
         st.caption(
-            "AEP : probabilité que la perte cumulée de l'année dépasse un montant. OEP : idem pour le plus gros événement de l'année. L'OEP sert à dimensionner la réassurance par événement, l'AEP le capital."
+            tr(
+                "AEP : probabilité que la perte cumulée de l'année dépasse un montant. OEP : idem pour le plus gros "
+                "événement de l'année. L'OEP sert à dimensionner la réassurance par événement, l'AEP le capital."
+            )
         )
         # Sinistralité climatique observée par péril et exercice.
         obs = table(run, "climat_sinistralite_par_peril")
         # Intertitre.
-        st.subheader("S/P climatique observé par péril")
+        st.subheader(tr("S/P climatique observé par péril"))
         # Tableau croisé exercice x péril, par produit.
-        st.dataframe(
-            obs.pivot_table(index=["product", "annee"], columns="peril", values="sp_cat").style.format(
-                "{:.1%}"
-            ),
-            use_container_width=True,
+        # Tableau croisé ; noms de périls traduits en colonnes, produits traduits en lignes.
+        croise = tableau(obs).pivot_table(
+            index=list(tableau(obs[["product", "annee"]]).columns), columns="peril", values="sp_cat"
         )
+        st.dataframe(croise.style.format("{:.1%}"), use_container_width=True)
         # Plus gros événements observés.
-        st.subheader("Principaux événements observés")
+        st.subheader(tr("Principaux événements observés"))
         # Tableau.
         top = table(run, "climat_top_evenements")
         st.dataframe(
-            top[["event_id", "type", "date", "rayon_km", "nb_sinistres", "charge"]],
+            tableau(top[["event_id", "type", "date", "rayon_km", "nb_sinistres", "charge"]]),
             hide_index=True,
             use_container_width=True,
         )
         # Phrase de synthèse sur le premier événement.
         if not top.empty:
             st.caption(
-                f"Événement le plus coûteux : {top.iloc[0]['type']} du {top.iloc[0]['date']}, {nombre(top.iloc[0]['nb_sinistres'])} sinistres, {millions(top.iloc[0]['charge'])} ({pourcent(top.iloc[0]['charge'] / obs['charge'].sum())} de la charge climatique 2019-2025)."
+                tr(
+                    "Événement le plus coûteux : {type} du {date}, {nb} sinistres, {charge} ({part} de la charge "
+                    "climatique 2019-2025).",
+                    type=valeur(top.iloc[0]["type"]),
+                    date=top.iloc[0]["date"],
+                    nb=nombre(top.iloc[0]["nb_sinistres"]),
+                    charge=millions(top.iloc[0]["charge"]),
+                    part=pourcent(top.iloc[0]["charge"] / obs["charge"].sum()),
+                )
             )

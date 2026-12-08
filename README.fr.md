@@ -35,7 +35,7 @@ sinistres graves, et pilotage de la rentabilité (S/P, réconciliation automatis
 | **Anticiper les dérives**, limiter l'**anti-sélection** | Adéquation tarifaire par décile (affaires nouvelles, résiliations, S/P), PSI du mix, A/E d'un modèle figé par canal, CUSUM | `monitoring/antiselection.py`, `monitoring/drift.py` |
 | **Risques climatiques** sur historique profond, **par péril** (tempête, inondation) | Arrêtés Cat Nat 1982+ par péril, événements, périodes de retour, zonier inondation communal ; rafales Météo-France 1950+ (GEV, journées de tempête) ; sur le simulé : vulnérabilité calibrée, as-if 1990-2025, AEP/OEP, chargement cat | `climate/` |
 | Excel, PowerPoint, **SAS, R, Python** | Python (package) ; réplication **SAS** `PROC GENMOD` ; contrôle croisé **R** `glm` ; exports CSV | `sas/`, `r/` |
-| Code, data, **bonnes pratiques de développement** | Package `src/`, config YAML validée par Pydantic, 58 tests (89 % de couverture), ruff, pre-commit, CI Linux + Windows, Docker, dev container | voir « Industrialisation » |
+| Code, data, **bonnes pratiques de développement** | Package `src/`, config YAML validée par Pydantic, 72 tests (89 % de couverture), ruff, pre-commit, CI Linux + Windows, Docker, dev container | voir « Industrialisation » |
 | **Transmettre**, accompagner stagiaires et alternants | Documentation de méthode, code commenté en français, tests qui servent d'exemples | `docs/methodologie.md` |
 
 ---
@@ -69,13 +69,11 @@ sinistres graves, et pilotage de la rentabilité (S/P, réconciliation automatis
 
 ## Démarrage (Windows / VS Code)
 
-> Pour refaire chaque étape soi-même, voir le [guide pas à pas](docs/GUIDE_PAS_A_PAS.md).
-
 ```powershell
-git clone <ton-depot> ; cd pricing-iard-pro-agri
+git clone https://github.com/Amadou-SOULEY/pc-pricing-commercial-agri.git ; cd pc-pricing-commercial-agri
 python -m venv .venv ; .\.venv\Scripts\Activate.ps1
 .\scripts\run.ps1 install          # pip install -e ".[api,dashboard,data,dev]" + pre-commit
-.\scripts\run.ps1 test             # 58 tests
+.\scripts\run.ps1 test             # 72 tests
 ```
 
 Dans VS Code : **Terminal → Exécuter la tâche** propose toutes les commandes. Les configurations de **débogage**
@@ -97,6 +95,7 @@ d'ajouter la variante dans `GASPAR_COLUMNS` (`data/sources/opendata.py`).
 
 ```powershell
 iard run-real                      # données réelles -> outputs/reel-*/rapport_donnees_reelles.html (environ 4 min, 6 Go de RAM)
+iard run-real --lang en            # même étude, rapport et graphiques en anglais -> real_data_report.html
 iard run --config configs/base.yaml   # portefeuille simulé -> outputs/<run>/rapport.html
 iard run-real --export-bases       # + bases CSV pour le contrôle croisé SAS / R
 ```
@@ -123,7 +122,8 @@ commerciale et les facteurs appliqués.
 ## Tableau de bord Streamlit
 
 Le dashboard lit les résultats des pipelines (`outputs/`) et les présente comme un comité de pilotage technique.
-Chaque ligne de code est commentée.
+Chaque ligne de code est commentée. Un sélecteur **Français / English** en haut de la barre latérale bascule toute l'interface (titres,
+graphiques, tableaux, formats de nombres) ; `IARD_LANG=en` la lance directement en anglais.
 
 | Section | Page | Ce qu'elle montre |
 |---|---|---|
@@ -145,8 +145,6 @@ streamlit run dashboard/app.py        # http://localhost:8501
 | ![Accueil](docs/images/dashboard_accueil.png) | ![Rentabilité](docs/images/dashboard_rentabilite.png) |
 | ![Anti-sélection](docs/images/dashboard_antiselection.png) | ![Modèles](docs/images/dashboard_modeles.png) |
 | ![Cotation](docs/images/dashboard_cotation.png) | ![Graves](docs/images/dashboard_graves.png) |
-
-Pour reconstruire le projet étape par étape dans VS Code, suivre le [guide pas à pas](docs/GUIDE_PAS_A_PAS.md).
 
 ---
 
@@ -171,13 +169,13 @@ src/iard_pricing/
 ├── pipeline.py               pipeline du portefeuille simulé
 ├── pipeline_real.py          pipeline sur données réelles
 └── cli.py                    commande `iard`
-tests/        58 tests : vérité terrain, parsers au format officiel, connecteurs HTTP simulés, pipeline, API et dashboard de bout en bout
+tests/        72 tests : vérité terrain, parsers au format officiel, connecteurs HTTP simulés, pipeline, API et dashboard de bout en bout
 sas/ r/       contrôles croisés SAS (PROC GENMOD) et R (glm)
 dashboard/
 ├── app.py                    point d'entrée : navigation en 4 sections, 8 pages
 ├── outils/                   chargement des résultats (cache), formats français, graphiques Altair
 └── pages/                    accueil, rentabilité, réconciliation, anti-sélection, modèles, cotation, graves, climat
-docs/         méthodologie, guide pas à pas, captures du dashboard
+docs/         méthodologie, captures du dashboard
 ```
 
 ## Industrialisation

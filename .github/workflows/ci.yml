@@ -12,9 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install ruff
-      - run: ruff check src tests
-      - run: ruff format --check src tests
+      - run: pip install "ruff==0.17.6"   # même version que pre-commit et le poste local
+      - run: ruff check src tests dashboard
+      - run: ruff format --check src tests dashboard
 
   tests:
     needs: lint

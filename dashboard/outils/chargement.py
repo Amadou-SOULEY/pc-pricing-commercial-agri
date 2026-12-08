@@ -24,6 +24,9 @@ import pandas as pd
 # streamlit : on utilise son cache pour ne pas relire les fichiers à chaque interaction.
 import streamlit as st
 
+# Traduction des libellés (français par défaut, anglais en option).
+from outils.langue import tr
+
 # Dossier racine des résultats : variable d'environnement si définie, sinon "outputs" (relatif au lancement).
 DOSSIER_RESULTATS = Path(os.environ.get("IARD_OUTPUTS", "outputs"))
 
@@ -113,12 +116,25 @@ def bandeau_run(run: Path | None, libelle: str) -> None:
     m = metriques(run)
     # Légende discrète sous le titre : un résultat chiffré n'a de valeur que si l'on sait d'où il vient.
     st.caption(
-        f"{libelle} · run **{m.get('run_id', run.name)}** · version {m.get('version', '?')} · "
-        f"commit {m.get('git_sha', '?')} · config {m.get('config_hash', '?')} · exécuté le {m.get('date', '?')}"
+        tr(
+            "{libelle} · run **{run}** · version {version} · commit {commit} · config {config} · exécuté le {date}",
+            libelle=tr(libelle),
+            run=m.get("run_id", run.name),
+            version=m.get("version", "?"),
+            commit=m.get("git_sha", "?"),
+            config=m.get("config_hash", "?"),
+            date=m.get("date", "?"),
+        )
     )
 
 
 def message_absence(commande: str) -> None:
     """Message standard quand un résultat n'existe pas encore, avec la commande qui le produit."""
     # st.info : encadré bleu informatif (ce n'est pas une erreur, simplement une étape non faite).
-    st.info(f"Résultats introuvables dans `{DOSSIER_RESULTATS}`. Lancez d'abord : `{commande}`")
+    st.info(
+        tr(
+            "Résultats introuvables dans `{dossier}`. Lancez d'abord : `{commande}`",
+            dossier=DOSSIER_RESULTATS,
+            commande=commande,
+        )
+    )

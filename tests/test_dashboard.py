@@ -81,8 +81,11 @@ def outputs(cfg, tmp_path_factory):
     return out, raw
 
 
-def _run_page(page: str, monkeypatch, outputs_dir: Path, raw_dir: Path | None = None) -> AppTest:
+def _run_page(
+    page: str, monkeypatch, outputs_dir: Path, raw_dir: Path | None = None, lang: str = "fr"
+) -> AppTest:
     monkeypatch.setenv("IARD_OUTPUTS", str(outputs_dir))
+    monkeypatch.setenv("IARD_LANG", lang)
     if raw_dir is not None:
         monkeypatch.setenv("IARD_DATA", str(raw_dir))
     monkeypatch.syspath_prepend(str(DASH))
@@ -135,3 +138,35 @@ def test_formats_francais():
     assert millions(34_123_456) == "34,1 M€"
     assert points(-0.023) == "−2,3 pts"
     assert euros(float("nan")) == "—"
+
+
+ANGLAIS = {
+    "accueil": "Technical steering — Commercial & Agricultural Property",
+    "rentabilite": "Technical profitability",
+    "reconciliation": "Data quality & reconciliation",
+    "antiselection": "Adverse selection & drift",
+    "modeles": "Pricing models",
+    "cotation": "Risk quote",
+    "graves": "Commercial large losses",
+    "climat": "Climate risk",
+}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("page", PAGES)
+def test_pages_in_english(page, outputs, monkeypatch):
+    out, raw = outputs
+    at = _run_page(page, monkeypatch, out, raw, lang="en")
+    assert not at.exception, at.exception
+    assert at.title[0].value == ANGLAIS[page]
+
+
+def test_formats_anglais(monkeypatch):
+    sys.path.insert(0, str(DASH))
+    monkeypatch.setenv("IARD_LANG", "en")
+    from outils.formats import euros, millions, points, pourcent
+
+    assert euros(1234.4) == "€1,234"
+    assert pourcent(0.7345) == "73.5%"
+    assert millions(34_123_456) == "€34.1M"
+    assert points(-0.023) == "−2.3 pts"

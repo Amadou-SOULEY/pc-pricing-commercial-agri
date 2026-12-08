@@ -302,6 +302,26 @@ def run_real(
     run_name: str | None = None,
     skip_pricing: bool = False,
     export_bases: bool = False,
+    lang: str = "fr",
+    annotate: bool = False,
+) -> RunArtifacts:
+    """Exécute le pipeline réel. ``lang`` ("fr" ou "en") fixe la langue du rapport et des graphiques ;
+    les tables CSV et les métriques restent identiques quelle que soit la langue. ``annotate`` produit en plus
+    un rapport annoté privé (commentaires de ``notes_privees/``)."""
+    from iard_pricing.reporting.i18n import use_lang
+
+    with use_lang(lang):
+        return _run_real(cfg, raw_dir, run_name, skip_pricing, export_bases, lang, annotate)
+
+
+def _run_real(
+    cfg: Config,
+    raw_dir: str | Path,
+    run_name: str | None,
+    skip_pricing: bool,
+    export_bases: bool,
+    lang: str,
+    annotate: bool = False,
 ) -> RunArtifacts:
     t0 = time.time()
     raw_dir = Path(raw_dir)
@@ -329,11 +349,13 @@ def run_real(
     )
     for name, df in art.tables.items():
         df.to_csv(run_dir / "tables" / f"{name}.csv", index=False)
+    from iard_pricing.reporting.report_real import write_report_real
+
+    art.metrics["rapport"] = write_report_real(art, lang)
+    if annotate:
+        art.metrics["rapport_annote"] = write_report_real(art, lang, annotate=True)
     (run_dir / "metrics.json").write_text(
         json.dumps(art.metrics, indent=2, default=float, ensure_ascii=False), encoding="utf-8"
     )
-    from iard_pricing.reporting.report_real import write_report_real
-
-    write_report_real(art)
     log.info("Run réel %s terminé en %.0f s -> %s", run_id, time.time() - t0, run_dir)
     return art

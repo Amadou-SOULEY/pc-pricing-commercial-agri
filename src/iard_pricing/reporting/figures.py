@@ -11,6 +11,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from iard_pricing.reporting.i18n import t as tr  # noqa: E402
+
 # Palette catégorielle dans un ordre fixe (la couleur suit l'entité, jamais le rang)
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 MODEL_COLORS = {
@@ -25,9 +27,10 @@ INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 
 
 def _style(ax, title: str, xlabel: str = "", ylabel: str = "") -> None:
-    ax.set_title(title, loc="left", fontsize=11, color=INK, pad=10)
-    ax.set_xlabel(xlabel, color=INK2, fontsize=9)
-    ax.set_ylabel(ylabel, color=INK2, fontsize=9)
+    # tr() traduit les libellés si le rapport est produit en anglais (voir reporting/i18n.py)
+    ax.set_title(tr(title), loc="left", fontsize=11, color=INK, pad=10)
+    ax.set_xlabel(tr(xlabel), color=INK2, fontsize=9)
+    ax.set_ylabel(tr(ylabel), color=INK2, fontsize=9)
     ax.tick_params(colors=INK2, labelsize=8, length=0)
     ax.grid(axis="y", color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
@@ -55,7 +58,7 @@ def lift_chart(lifts: dict[str, pd.DataFrame], path: Path, title: str) -> Path:
             lw=2,
             marker="o",
             ms=5,
-            label="Observé",
+            label=tr("Observé"),
         )
         ax.plot(
             t["decile"],
@@ -64,16 +67,16 @@ def lift_chart(lifts: dict[str, pd.DataFrame], path: Path, title: str) -> Path:
             lw=2,
             marker="o",
             ms=4,
-            label=f"Prédit {name.upper()}",
+            label=f"{tr('Prédit')} {tr(name).upper()}",
         )
         _style(
             ax,
-            name.upper(),
+            tr(name).upper(),
             "Décile de prédit (exposition égale)",
             "Fréquence annuelle" if ax is axes[0] else "",
         )
         ax.legend(frameon=False, fontsize=8)
-    fig.suptitle(title, x=0.02, ha="left", fontsize=11, color=INK)
+    fig.suptitle(tr(title), x=0.02, ha="left", fontsize=11, color=INK)
     return _save(fig, path)
 
 
@@ -90,11 +93,11 @@ def relativity_chart(tables: dict[str, pd.DataFrame], variable: str, path: Path)
             r,
             width=width * 0.92,
             color=MODEL_COLORS.get(name, SERIES[i]),
-            label=name.upper(),
+            label=tr(name).upper(),
         )
     ax.axhline(1, color=INK2, lw=0.8)
     ax.set_xticks(x, levels, rotation=30, ha="right")
-    _style(ax, f"Relativités — {variable} (base = 1re modalité)", "", "Relativité")
+    _style(ax, f"{tr('Relativités')} — {variable} ({tr('base = 1re modalité')})", "", "Relativité")
     ax.legend(frameon=False, fontsize=8)
     return _save(fig, path)
 
@@ -141,7 +144,13 @@ def zonier_map(communes: pd.DataFrame, path: Path, title: str) -> Path:
     for z in range(1, n + 1):
         c = communes[communes["zone"] == z]
         ax.scatter(
-            c["lon"], c["lat"], s=14, color=colors[z - 1], label=f"Zone {z}", edgecolor="white", linewidth=0.3
+            c["lon"],
+            c["lat"],
+            s=14,
+            color=colors[z - 1],
+            label=f"{tr('Zone')} {z}",
+            edgecolor="white",
+            linewidth=0.3,
         )
     _style(ax, title, "Longitude", "Latitude")
     ax.grid(False)
@@ -159,7 +168,7 @@ def ep_curve(sim: pd.DataFrame, path: Path, title: str) -> Path:
         v = np.sort(sim[col].to_numpy())[::-1]
         rp = len(v) / np.arange(1, len(v) + 1)
         m = rp >= 2
-        ax.plot(rp[m], v[m] / 1e6, color=color, lw=2, label=label)
+        ax.plot(rp[m], v[m] / 1e6, color=color, lw=2, label=tr(label))
     ax.set_xscale("log")
     _style(ax, title, "Période de retour (années, échelle log)", "Perte (M€)")
     ax.legend(frameon=False, fontsize=8)
@@ -169,14 +178,14 @@ def ep_curve(sim: pd.DataFrame, path: Path, title: str) -> Path:
 def sp_chart(kpis: pd.DataFrame, path: Path, title: str) -> Path:
     fig, ax = plt.subplots(figsize=(7, 3.8))
     years = kpis["annee"].to_numpy()
-    ax.bar(years, kpis["sp_attr"], color=SERIES[0], width=0.6, label="S/P attritionnel")
+    ax.bar(years, kpis["sp_attr"], color=SERIES[0], width=0.6, label=tr("S/P attritionnel"))
     ax.bar(
         years,
         kpis["sp_cat"],
         bottom=kpis["sp_attr"],
         color=SERIES[1],
         width=0.6,
-        label="S/P climatique",
+        label=tr("S/P climatique"),
         edgecolor="white",
         linewidth=1.5,
     )
@@ -194,7 +203,7 @@ def antiselection_chart(report: pd.DataFrame, path: Path, title: str) -> Path:
     axes[1].bar(report["decile_adequation"], report["taux_resiliation"], color=SERIES[2], width=0.7)
     _style(axes[1], "Taux de résiliation", "Décile d'adéquation (1 = le plus sous-tarifé)", "")
     axes[1].yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
-    fig.suptitle(title, x=0.02, ha="left", fontsize=11, color=INK)
+    fig.suptitle(tr(title), x=0.02, ha="left", fontsize=11, color=INK)
     return _save(fig, path)
 
 
@@ -202,14 +211,14 @@ def renewal_chart(impact: pd.DataFrame, path: Path, title: str) -> Path:
     fig, ax = plt.subplots(figsize=(7, 3.6))
     bins = np.linspace(-0.5, 0.8, 53)
     ax.hist(
-        impact["evolution_cible"].clip(-0.5, 0.8), bins=bins, color=SEQUENTIAL[1], label="Évolution cible"
+        impact["evolution_cible"].clip(-0.5, 0.8), bins=bins, color=SEQUENTIAL[1], label=tr("Évolution cible")
     )
     ax.hist(
         impact["evolution_appliquee"],
         bins=bins,
         color=SERIES[0],
         alpha=0.9,
-        label="Évolution appliquée (lissée)",
+        label=tr("Évolution appliquée (lissée)"),
     )
     ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     _style(ax, title, "Évolution de prime au renouvellement", "Nombre de contrats")
@@ -230,7 +239,7 @@ def tail_chart(x, tail, me: pd.DataFrame, st: pd.DataFrame, path: Path, label: s
     xs = np.sort(np.asarray(x))
     surv = 1 - np.arange(1, len(xs) + 1) / (len(xs) + 1)
     m = xs > tail.threshold
-    axes[2].scatter(xs[m], surv[m], s=8, color=INK, label="Empirique")
+    axes[2].scatter(xs[m], surv[m], s=8, color=INK, label=tr("Empirique"))
     grid = np.linspace(tail.threshold, xs.max(), 200)
     p_u = m.mean()
     axes[2].plot(
@@ -245,7 +254,11 @@ def tail_chart(x, tail, me: pd.DataFrame, st: pd.DataFrame, path: Path, label: s
     _style(axes[2], "Queue : survie empirique vs GPD", "Montant (k€ 2007, log)", "P(X > x)")
     axes[2].legend(frameon=False, fontsize=8)
     fig.suptitle(
-        f"Sinistres graves — {label} (données FFSA, CASdatasets)", x=0.02, ha="left", fontsize=11, color=INK
+        f"{tr('Sinistres graves')} — {tr(label)} ({tr('données FFSA, CASdatasets')})",
+        x=0.02,
+        ha="left",
+        fontsize=11,
+        color=INK,
     )
     return _save(fig, path)
 
@@ -255,7 +268,9 @@ def catnat_series_chart(series: pd.DataFrame, path: Path) -> Path:
     for i, peril in enumerate(["inondation", "secheresse", "mouvement_terrain", "submersion_marine"]):
         s = series[series["peril"] == peril]
         if not s.empty:
-            ax.plot(s["annee"], s["reconnaissances"], color=SERIES[i], lw=2, label=peril.replace("_", " "))
+            ax.plot(
+                s["annee"], s["reconnaissances"], color=SERIES[i], lw=2, label=tr(peril.replace("_", " "))
+            )
     _style(
         ax,
         "Reconnaissances Cat Nat communales par année de survenance (GASPAR)",

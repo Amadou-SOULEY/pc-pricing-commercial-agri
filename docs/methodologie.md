@@ -1,5 +1,7 @@
 # Note de méthodologie
 
+[🇬🇧 English version](methodology.md)
+
 ## 1. Fréquence × coût moyen
 
 - **Fréquence** : GLM Poisson, lien log, `offset = log(exposition)`. La modalité de référence est la plus exposée.

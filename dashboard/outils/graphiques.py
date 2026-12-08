@@ -15,6 +15,9 @@ import altair as alt
 # pandas : les données arrivent en DataFrame.
 import pandas as pd
 
+# Traduction des titres d'axes, légendes et infobulles.
+from outils.langue import tr
+
 # Palette catégorielle dans un ordre fixe (vérifiée pour les daltonismes courants).
 BLEU, ORANGE, VERT_EAU, JAUNE, ROSE, VERT, VIOLET, ROUGE = (
     "#257de0",
@@ -30,8 +33,13 @@ BLEU, ORANGE, VERT_EAU, JAUNE, ROSE, VERT, VIOLET, ROUGE = (
 ENCRE, GRIS = "#191919", "#666666"
 # Couleur attribuée à chaque modèle, identique sur toutes les pages.
 COULEURS_MODELES = {"observe": ENCRE, "glm": BLEU, "gam": VERT_EAU, "penalise": ORANGE, "gbm": VIOLET}
-# Libellés lisibles des modèles pour les légendes.
+# Libellés lisibles des modèles pour les légendes (traduits au moment de l'affichage par nom_modele).
 NOMS_MODELES = {"observe": "Observé", "glm": "GLM", "gam": "GAM", "penalise": "GLM pénalisé", "gbm": "GBM"}
+
+
+def nom_modele(code: str) -> str:
+    """Libellé d'un modèle dans la langue de l'interface (ex. « penalise » -> « Penalized GLM »)."""
+    return tr(NOMS_MODELES.get(code, code))
 
 
 def _echelle(domaine: list[str], couleurs: list[str]) -> alt.Scale:
@@ -45,25 +53,24 @@ def sp_empile(df: pd.DataFrame, x: str = "annee") -> alt.Chart:
     # Passage au format long : une ligne par (exercice, composante), attendu par Altair pour empiler.
     long = df.melt(id_vars=[x], value_vars=["sp_attr", "sp_cat"], var_name="composante", value_name="sp")
     # Libellés métier des composantes.
-    long["composante"] = long["composante"].map({"sp_attr": "Attritionnel", "sp_cat": "Climatique"})
+    attr, cat = tr("Attritionnel"), tr("Climatique")
+    long["composante"] = long["composante"].map({"sp_attr": attr, "sp_cat": cat})
     # Barres : x = exercice (ordinal), y = S/P empilé, couleur = composante.
     return (
         alt.Chart(long)
         .mark_bar(size=28, cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
         .encode(
             # Exercice en ordinal pour avoir une barre par année, sans années fractionnaires.
-            x=alt.X(f"{x}:O", title="Exercice"),
+            x=alt.X(f"{x}:O", title=tr("Exercice")),
             # S/P en pourcentage ; stack=True empile attritionnel et climatique.
-            y=alt.Y("sp:Q", title="S/P", axis=alt.Axis(format="%"), stack=True),
+            y=alt.Y("sp:Q", title=tr("S/P"), axis=alt.Axis(format="%"), stack=True),
             # Couleurs fixes : bleu = attritionnel, orange = climatique.
-            color=alt.Color(
-                "composante:N", scale=_echelle(["Attritionnel", "Climatique"], [BLEU, ORANGE]), title=None
-            ),
+            color=alt.Color("composante:N", scale=_echelle([attr, cat], [BLEU, ORANGE]), title=None),
             # Infobulle : exercice, composante, valeur au dixième de point.
             tooltip=[
-                alt.Tooltip(f"{x}:O", title="Exercice"),
-                alt.Tooltip("composante:N"),
-                alt.Tooltip("sp:Q", title="S/P", format=".1%"),
+                alt.Tooltip(f"{x}:O", title=tr("Exercice")),
+                alt.Tooltip("composante:N", title=" "),
+                alt.Tooltip("sp:Q", title=tr("S/P"), format=".1%"),
             ],
         )
         .properties(height=320)
@@ -78,7 +85,7 @@ def ligne_seuil(seuil: float, titre: str) -> alt.Chart:
         .mark_rule(color=ROUGE, strokeDash=[6, 4], size=1.5)
         .encode(
             y="seuil:Q",
-            tooltip=[alt.Tooltip("libelle:N", title="Repère"), alt.Tooltip("seuil:Q", format=".0%")],
+            tooltip=[alt.Tooltip("libelle:N", title=tr("Repère")), alt.Tooltip("seuil:Q", format=".0%")],
         )
     )
 
@@ -90,7 +97,7 @@ def lift(df_lifts: dict[str, pd.DataFrame]) -> alt.Chart:
     # Pour chaque modèle disponible…
     for modele, t in df_lifts.items():
         # …on prend la fréquence observée et la fréquence prédite par décile.
-        for col, serie in (("freq_observee", "Observé"), ("freq_predite", "Prédit")):
+        for col, serie in (("freq_observee", tr("Observé")), ("freq_predite", tr("Prédit"))):
             # Une ligne par décile, avec le modèle et la série (observé / prédit).
             morceaux.append(
                 pd.DataFrame(
@@ -98,7 +105,7 @@ def lift(df_lifts: dict[str, pd.DataFrame]) -> alt.Chart:
                         "decile": t["decile"],
                         "frequence": t[col],
                         "serie": serie,
-                        "modele": NOMS_MODELES.get(modele, modele),
+                        "modele": nom_modele(modele),
                     }
                 )
             )
@@ -107,11 +114,11 @@ def lift(df_lifts: dict[str, pd.DataFrame]) -> alt.Chart:
     # Courbes avec points : observé en noir, prédit en bleu.
     base = alt.Chart(long).encode(
         # Décile 1 = 10 % des expositions les moins risquées selon le modèle.
-        x=alt.X("decile:O", title="Décile de risque prédit (exposition égale)"),
+        x=alt.X("decile:O", title=tr("Décile de risque prédit (exposition égale)")),
         # Fréquence annuelle de sinistres.
-        y=alt.Y("frequence:Q", title="Fréquence annuelle", axis=alt.Axis(format=".1%")),
+        y=alt.Y("frequence:Q", title=tr("Fréquence annuelle"), axis=alt.Axis(format=".1%")),
         # Couleur selon la série.
-        color=alt.Color("serie:N", scale=_echelle(["Observé", "Prédit"], [ENCRE, BLEU]), title=None),
+        color=alt.Color("serie:N", scale=_echelle([tr("Observé"), tr("Prédit")], [ENCRE, BLEU]), title=None),
         # Infobulle complète.
         tooltip=["modele:N", "decile:O", "serie:N", alt.Tooltip("frequence:Q", format=".2%")],
     )
@@ -136,10 +143,10 @@ def relativites(df: pd.DataFrame, avec_ic: bool = True) -> alt.Chart:
             # Modalités dans l'ordre naturel (pas l'ordre alphabétique, faux pour des tranches numériques).
             x=alt.X("modalite:N", sort=ordre, title=None, axis=alt.Axis(labelAngle=-30)),
             # Relativité multiplicative ; la base 0 rend les écarts comparables visuellement.
-            y=alt.Y("relativite:Q", title="Relativité (référence = 1)"),
+            y=alt.Y("relativite:Q", title=tr("Relativité (référence = 1)")),
             # Infobulle : modalité, relativité, et poids de la modalité dans l'exposition si présent.
             tooltip=["modalite:N", alt.Tooltip("relativite:Q", format=".3f")]
-            + ([alt.Tooltip("poids:Q", title="Poids exposition", format=".1%")] if "poids" in df else []),
+            + ([alt.Tooltip("poids:Q", title=tr("Poids exposition"), format=".1%")] if "poids" in df else []),
         )
     )
     # Ligne de référence à 1 (modalité de référence).
@@ -165,7 +172,7 @@ def comparaison_relativites(glm: pd.DataFrame, pen: pd.DataFrame, variable: str)
     # Morceaux à concaténer (un par modèle).
     morceaux = []
     # Pour chaque modèle et sa table de relativités…
-    for nom, t in (("GLM", glm), ("GLM pénalisé", pen)):
+    for nom, t in (("GLM", glm), (tr("GLM pénalisé"), pen)):
         # …on filtre la variable choisie…
         sous = t[t["variable"] == variable][["modalite", "relativite"]].copy()
         # …et on renormalise sur la première modalité pour que les deux modèles aient la même base.
@@ -185,8 +192,10 @@ def comparaison_relativites(glm: pd.DataFrame, pen: pd.DataFrame, variable: str)
         .encode(
             x=alt.X("modalite:N", sort=ordre, title=None, axis=alt.Axis(labelAngle=-30)),
             xOffset=alt.XOffset("modele:N"),
-            y=alt.Y("relativite:Q", title="Relativité (base = 1re modalité)"),
-            color=alt.Color("modele:N", scale=_echelle(["GLM", "GLM pénalisé"], [BLEU, ORANGE]), title=None),
+            y=alt.Y("relativite:Q", title=tr("Relativité (base = 1re modalité)")),
+            color=alt.Color(
+                "modele:N", scale=_echelle(["GLM", tr("GLM pénalisé")], [BLEU, ORANGE]), title=None
+            ),
             tooltip=["modele:N", "modalite:N", alt.Tooltip("relativite:Q", format=".3f")],
         )
         .properties(height=300)
@@ -208,11 +217,11 @@ def courbe(
     echelle = alt.Scale(type="log") if echelle_log_x else alt.Scale(zero=False)
     # Encodage commun à la ligne et aux points.
     base = alt.Chart(df).encode(
-        x=alt.X(f"{x}:Q", title=titre_x, scale=echelle),
-        y=alt.Y(f"{y}:Q", title=titre_y, scale=alt.Scale(zero=False)),
+        x=alt.X(f"{x}:Q", title=tr(titre_x), scale=echelle),
+        y=alt.Y(f"{y}:Q", title=tr(titre_y), scale=alt.Scale(zero=False)),
         tooltip=[
-            alt.Tooltip(f"{x}:Q", title=titre_x, format=",.0f"),
-            alt.Tooltip(f"{y}:Q", title=titre_y, format=format_y),
+            alt.Tooltip(f"{x}:Q", title=tr(titre_x), format=",.0f"),
+            alt.Tooltip(f"{y}:Q", title=tr(titre_y), format=format_y),
         ],
     )
     # Ligne de 2 px + points pleins.
@@ -230,12 +239,12 @@ def barres_deciles(
         alt.Chart(df)
         .mark_bar(color=couleur, size=22, cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
         .encode(
-            x=alt.X("decile_adequation:O", title="Décile d'adéquation (1 = le plus sous-tarifé)"),
-            y=alt.Y(f"{y}:Q", title=titre_y, axis=alt.Axis(format=format_y)),
+            x=alt.X("decile_adequation:O", title=tr("Décile d'adéquation (1 = le plus sous-tarifé)")),
+            y=alt.Y(f"{y}:Q", title=tr(titre_y), axis=alt.Axis(format=format_y)),
             tooltip=[
-                alt.Tooltip("decile_adequation:O", title="Décile"),
-                alt.Tooltip("adequation_moyenne:Q", title="Prime / prime technique", format=".2f"),
-                alt.Tooltip(f"{y}:Q", title=titre_y, format=format_y),
+                alt.Tooltip("decile_adequation:O", title=tr("Décile")),
+                alt.Tooltip("adequation_moyenne:Q", title=tr("Prime / prime technique"), format=".2f"),
+                alt.Tooltip(f"{y}:Q", title=tr(titre_y), format=format_y),
             ],
         )
         .properties(height=280)
