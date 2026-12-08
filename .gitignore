@@ -16,3 +16,6 @@ coverage.xml
 
 *.pdf
 *.patch
+
+docs/GUIDE_PAS_A_PAS.md
+docs/STEP_BY_STEP_GUIDE.md

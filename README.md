@@ -1,150 +1,157 @@
-# Tarification et pilotage technique IARD — Multirisque Professionnelle & Agricole
+# Non-life pricing and technical steering — Commercial & Agricultural Property (P&C)
 
-Projet de bout en bout, industrialisé, qui reproduit le quotidien d'un **actuaire produits IARD Pro & Agri** :
-tarification fréquence × coût (GLM, GAM, GLM pénalisé type Akur8, GBM), segmentation et zonier issus du
-géocodage, enrichissement par l'open data (Géorisques, Cat Nat GASPAR, Météo-France), analyse climatique par péril,
-sinistres graves, et pilotage de la rentabilité (S/P, réconciliation automatisée, anti-sélection, dérives au renouvellement).
+[🇫🇷 Version française](README.fr.md)
 
-> **Données.** Le projet s'appuie sur des **données réelles publiques** chaque fois qu'elles existent. Aucune base publique
-> de contrats et de sinistres MRP ou agricoles n'existe. Le pilotage de la rentabilité (primes, prix du marché, renouvellements)
-> utilise donc un **portefeuille simulé et documenté**, dont la vérité terrain est connue. Chaque résultat indique sa source.
+An end-to-end, production-grade project that reproduces the day-to-day work of a **P&C pricing actuary for
+commercial and agricultural lines**: frequency × severity pricing (GLM, GAM, Akur8-style penalized GLM, GBM),
+segmentation and geographic zoning from geocoding, enrichment with French open data (Géorisques, GASPAR natural
+catastrophe decrees, Météo-France), per-peril climate risk analysis, large losses, and profitability steering
+(loss ratio, automated reconciliation, adverse selection, renewal drift).
 
-| Brique | Données | Nature |
+> **Data.** The project uses **real public data** wherever it exists. There is no public policy and claims database
+> for commercial or agricultural property, so the profitability-steering part (premiums, market prices, renewals)
+> runs on a **documented simulated portfolio** whose ground truth is known. Every result states its source.
+
+| Building block | Data | Nature |
 |---|---|---|
-| Tarification fréquence × coût | **freMTPL2** : 677 991 contrats et 26 405 sinistres, France (CASdatasets) | **Réelle** (assurance auto : la méthode est identique en MRP) |
-| Sinistres graves d'entreprises | **frecomfire** : 9 613 sinistres incendie d'entreprises 1982-1996 ; **frebiloss** : 2 387 pertes d'exploitation 1985-2000 (FFSA) | **Réelle** |
-| Risques naturels | **GASPAR** : arrêtés Cat Nat par commune depuis 1982 (data.gouv.fr) ; communes (geo.api.gouv.fr) | **Réelle** (à télécharger, voir plus bas) |
-| Tempêtes | **Météo-France** : rafales quotidiennes FXI par station depuis 1950 (meteo.data.gouv.fr) | **Réelle** (à télécharger) |
-| Enrichissement à l'adresse | **BAN** (géocodage), **Géorisques** API (Cat Nat, AZI, argiles) | **Réelle** (connecteurs avec cache) |
-| Portefeuille MRP + Agri, primes, marché, comptabilité | Simulateur documenté (`data/simulate.py`) | **Simulée** |
+| Frequency × severity pricing | **freMTPL2**: 677,991 policies and 26,405 claims, France (CASdatasets) | **Real** (motor insurance: the method is the same for commercial property) |
+| Commercial large losses | **frecomfire**: 9,613 commercial fire claims 1982-1996; **frebiloss**: 2,387 business interruption losses 1985-2000 (FFSA) | **Real** |
+| Natural catastrophes | **GASPAR**: "Cat Nat" decrees by municipality since 1982 (data.gouv.fr); municipalities (geo.api.gouv.fr) | **Real** (downloaded, see below) |
+| Windstorms | **Météo-France**: daily max wind gusts (FXI) by station since 1950 (meteo.data.gouv.fr) | **Real** (downloaded) |
+| Address-level enrichment | **BAN** (geocoding), **Géorisques** API (Cat Nat, flood zones, clay shrink-swell) | **Real** (cached connectors) |
+| Commercial + agricultural portfolio, premiums, market, accounting | Documented simulator (`data/simulate.py`) | **Simulated** |
 
 ---
 
-## Correspondance avec l'offre
+## Mapping to the job description
 
-| Mission de l'offre | Ce que fait le projet | Où |
+The project was designed around an AXA France job offer for a *pricing actuary, commercial and agricultural P&C products*.
+
+| Responsibility | What the project does | Where |
 |---|---|---|
-| **Sophistiquer la tarification**, en affaires nouvelles et au renouvellement | GLM fréquence Poisson et coût Gamma (offset, références les plus exposées, IC, tests Type III) ; écrêtement des graves et chargement ; prime technique puis commerciale ; impact du nouveau tarif au renouvellement avec lissage ±15 % et élasticité de résiliation | `models/glm.py`, `models/tariff.py` |
-| **Segmenter les portefeuilles**, améliorer le tarif technique | Zonier : résidus GLM, crédibilité de Bühlmann-Straub, lissage spatial (haversine), classes ; détection des interactions manquantes du GLM grâce au GBM | `segmentation/zonier.py`, `models/gbm.py` |
-| **Outils de modernisation tarifaire** (Photon, Termostat), comités avec l'IT | Export des tables de facteurs au format « moteur de tarification », API de cotation versionnée, registre des modèles (version, commit, empreinte de config), CI/CD | `models/tariff.py`, `api/`, `outputs/registry.json` |
-| **Nouvelles techniques de modélisation**, Big Data, Akur8 | GAM (splines), **GLM pénalisé type Akur8** (lasso fusionné adaptatif : regroupement automatique des modalités, choix de λ par validation croisée), GBM LightGBM + SHAP ; agrégation exacte par cellule tarifaire pour tenir 680 000 lignes | `models/penalized.py`, `models/gam.py` |
-| **Géocodage, données externes, Data Science** | Géocodage BAN, Géorisques (Cat Nat, AZI, argiles), Météo-France (rafales), arrêtés GASPAR | `external/`, `data/sources/` |
-| **Automatiser, réconcilier, analyser** les indicateurs | Contrôles qualité bloquants, réconciliation base technique / comptabilité avec tolérance, KPI (S/P attritionnel / cat, fréquence, coût moyen) par axe, alertes | `monitoring/` |
-| **Anticiper les dérives**, limiter l'**anti-sélection** | Adéquation tarifaire par décile (affaires nouvelles, résiliations, S/P), PSI du mix, A/E d'un modèle figé par canal, CUSUM | `monitoring/antiselection.py`, `monitoring/drift.py` |
-| **Risques climatiques** sur historique profond, **par péril** (tempête, inondation) | Arrêtés Cat Nat 1982+ par péril, événements, périodes de retour, zonier inondation communal ; rafales Météo-France 1950+ (GEV, journées de tempête) ; sur le simulé : vulnérabilité calibrée, as-if 1990-2025, AEP/OEP, chargement cat | `climate/` |
-| Excel, PowerPoint, **SAS, R, Python** | Python (package) ; réplication **SAS** `PROC GENMOD` ; contrôle croisé **R** `glm` ; exports CSV | `sas/`, `r/` |
-| Code, data, **bonnes pratiques de développement** | Package `src/`, config YAML validée par Pydantic, 56 tests (89 % de couverture), ruff, pre-commit, CI Linux + Windows, Docker, dev container | voir « Industrialisation » |
-| **Transmettre**, accompagner stagiaires et alternants | Documentation de méthode, code commenté en français, tests qui servent d'exemples | `docs/methodologie.md` |
+| **Refine pricing**, for new business and renewals | Poisson frequency and Gamma severity GLMs (exposure offset, most-exposed reference levels, confidence intervals, Type III tests); large-loss capping and loading; technical then commercial premium; renewal impact of the new tariff with ±15% capping and lapse elasticity | `models/glm.py`, `models/tariff.py` |
+| **Segment portfolios**, improve the technical tariff | Geographic zoning: GLM residuals, Bühlmann-Straub credibility, spatial smoothing (haversine), classes; detection of interactions missing from the GLM using the GBM | `segmentation/zonier.py`, `models/gbm.py` |
+| **Pricing modernisation tools** (rating engines), work with IT | Factor tables exported in rating-engine format, versioned quoting API, model registry (version, commit, config fingerprint), CI/CD | `models/tariff.py`, `api/`, `outputs/registry.json` |
+| **New modelling techniques**, Big Data, Akur8 | GAM (splines), **Akur8-style penalized GLM** (adaptive fused lasso: automatic level grouping, λ chosen by cross-validation), LightGBM + SHAP; exact aggregation by rating cell to handle 680,000 rows | `models/penalized.py`, `models/gam.py` |
+| **Geocoding, external data, data science** | BAN geocoding, Géorisques (Cat Nat, flood zones, clay), Météo-France (gusts), GASPAR decrees | `external/`, `data/sources/` |
+| **Automate, reconcile, analyse** KPIs | Blocking data-quality checks, technical base vs accounting reconciliation with tolerance, KPIs (attritional / cat loss ratio, frequency, average cost) by axis, alerts | `monitoring/` |
+| **Anticipate drift**, limit **adverse selection** | Price adequacy by decile (new business, lapses, loss ratio), mix PSI, frozen-model A/E by channel, CUSUM | `monitoring/antiselection.py`, `monitoring/drift.py` |
+| **Climate risk** on long history, **per peril** (windstorm, flood) | Cat Nat decrees since 1982 by peril, events, return periods, municipal flood zoning; Météo-France gusts since 1950 (GEV, storm days); on the simulated book: calibrated vulnerability, as-if 1990-2025, AEP/OEP, cat loading | `climate/` |
+| Excel, PowerPoint, **SAS, R, Python** | Python package; **SAS** `PROC GENMOD` replication; **R** `glm` cross-check; CSV exports | `sas/`, `r/` |
+| Code, data, **good development practice** | `src/` package, YAML config validated by Pydantic, 58 tests (89% coverage), ruff, pre-commit, Linux + Windows CI, Docker, dev container | see "Engineering" |
+| **Pass on knowledge**, mentor interns | Methodology notes, commented code, tests that double as examples | `docs/methodology.md` |
+
+> Code comments, the dashboard and the HTML reports are in French, the working language of the target team.
 
 ---
 
-## Résultats clés
+## Key results
 
-**freMTPL2, données réelles (échantillon de test de 20 %)**
+**freMTPL2, real data (20% hold-out sample)**
 
-| Modèle fréquence | Déviance Poisson | Gini | Prédit / observé |
+| Frequency model | Poisson deviance | Gini | Predicted / observed |
 |---|---|---|---|
-| GLM (tranches + zonier) | 0,2381 | 0,301 | 1,012 |
-| GAM (splines) | 0,2381 | 0,305 | 1,012 |
-| GLM pénalisé type Akur8 | 0,2381 | 0,300 | 1,012 |
-| GBM (LightGBM) | **0,2343** | **0,335** | 1,013 |
+| GLM (bands + zoning) | 0.2381 | 0.301 | 1.012 |
+| GAM (splines) | 0.2381 | 0.305 | 1.012 |
+| Akur8-style penalized GLM | 0.2381 | 0.300 | 1.012 |
+| GBM (LightGBM) | **0.2343** | **0.335** | 1.013 |
 
-- Le GLM pénalisé atteint la performance du GLM avec **45 niveaux au lieu de 63 modalités** : regroupement automatique des tranches.
-- L'écart avec le GBM vient surtout de l'interaction **âge du conducteur × bonus-malus** : le scan d'interactions la classe en premier, ce qui est conforme à la littérature.
+- The penalized GLM matches the GLM with **45 levels instead of 63**: bands are grouped automatically.
+- The gap to the GBM comes mainly from the **driver age × bonus-malus** interaction, which the interaction scan ranks
+  first, in line with the literature.
 
-**Sinistres graves d'entreprises, données réelles FFSA (k€ 2007)**
+**Commercial large losses, real FFSA data (2007 k€)**
 
-- Incendie : queue de Pareto lourde, **ξ = 0,60** (IC 90 % : 0,54 à 0,65), stable selon le seuil. Sinistre décennal du marché environ 240 M€.
-- Pertes d'exploitation : ξ = 0,57. Les chargements d'écrêtement sont calculés à plusieurs plafonds, en empirique et en GPD.
+- Fire: heavy Pareto tail, **ξ = 0.60** (90% CI: 0.54 to 0.65), stable across thresholds. 10-year market loss about €240M.
+- Business interruption: ξ = 0.57. Capping loadings are computed at several caps, empirically and with the GPD.
 
-**Portefeuille MRP/Agri simulé (scénario de démonstration)**
+**Simulated commercial/agricultural portfolio (demo scenario)**
 
-- La réconciliation automatique retrouve les **3 écarts injectés** : un lot de sinistres manquant et des annulations non répercutées.
-- L'anti-sélection est détectée : les affaires nouvelles se concentrent sur les déciles sous-tarifés (corrélation de rang −0,99) et le S/P de ces déciles atteint 84 %, contre 57 % pour les déciles sur-tarifés.
-- Le zonier retrouve l'effet spatial caché (corrélation de 0,84 avec la vérité terrain).
+- Automated reconciliation finds the **3 injected gaps**: a missing claims batch and cancellations not passed through.
+- Adverse selection is detected: new business concentrates in under-priced deciles (rank correlation −0.99), whose loss
+  ratio reaches 84% against 57% for over-priced deciles.
+- The zoning recovers the hidden spatial effect (0.84 correlation with the ground truth).
 
 ---
 
-## Démarrage (Windows / VS Code)
+## Getting started (Windows / VS Code)
 
-> Pour refaire chaque étape soi-même, voir le [guide pas à pas](docs/GUIDE_PAS_A_PAS.md).
+> To rebuild the project yourself step by step, see the [step-by-step guide](docs/STEP_BY_STEP_GUIDE.md).
 
 ```powershell
-git clone <ton-depot> ; cd pricing-iard-pro-agri
+git clone <your-repo> ; cd pricing-iard-pro-agri
 python -m venv .venv ; .\.venv\Scripts\Activate.ps1
 .\scripts\run.ps1 install          # pip install -e ".[api,dashboard,data,dev]" + pre-commit
-.\scripts\run.ps1 test             # 56 tests
+.\scripts\run.ps1 test             # 58 tests
 ```
 
-Dans VS Code : **Terminal → Exécuter la tâche** propose toutes les commandes. Les configurations de **débogage**
-(`.vscode/launch.json`) lancent le pipeline, l'API ou les tests pas à pas.
+In VS Code, **Terminal → Run Task** lists every command, and the **debug** configurations (`.vscode/launch.json`)
+run the pipeline, the API, the dashboard or the tests step by step.
 
-### 1. Télécharger les données réelles
+### 1. Download the real data
 
 ```powershell
-iard data download                 # CASdatasets (freMTPL2, frecomfire, frebiloss) + GASPAR Cat Nat + communes
-.\scripts\run.ps1 data-meteo       # rafales Météo-France, façade atlantique (16 départements, environ 10 min)
-iard data download --skip-gaspar --meteo all   # ou toute la métropole (plusieurs Go)
+iard data download                 # CASdatasets (freMTPL2, frecomfire, frebiloss) + GASPAR Cat Nat + municipalities
+.\scripts\run.ps1 data-meteo       # Météo-France gusts, Atlantic coast (16 departments, about 10 min)
+iard data download --skip-gaspar --meteo all   # or all of mainland France (several GB)
 ```
 
-Les fichiers sont écrits dans `data/raw/` et convertis en parquet. Les ressources data.gouv.fr sont résolues **par l'API**,
-pas par des URL figées. Si un nom de colonne GASPAR change, le message d'erreur liste les colonnes trouvées. Il suffit alors
-d'ajouter la variante dans `GASPAR_COLUMNS` (`data/sources/opendata.py`).
+Files are written to `data/raw/` and converted to parquet. data.gouv.fr resources are resolved **through the API**, not
+hard-coded URLs, and the GASPAR reader accepts both the historical and the current Géorisques column names. If an open
+data source fails, the download logs a warning and carries on.
 
-### 2. Lancer les pipelines
+### 2. Run the pipelines
 
 ```powershell
-iard run-real                      # données réelles -> outputs/reel-*/rapport_donnees_reelles.html (environ 4 min, 6 Go de RAM)
-iard run --config configs/base.yaml   # portefeuille simulé -> outputs/<run>/rapport.html
-iard run-real --export-bases       # + bases CSV pour le contrôle croisé SAS / R
+iard run-real                      # real data -> outputs/reel-*/rapport_donnees_reelles.html (about 4-15 min, 6 GB RAM)
+iard run --config configs/base.yaml   # simulated portfolio -> outputs/<run>/rapport.html
+iard run-real --export-bases       # + CSV bases for the SAS / R cross-check
 ```
 
-### 3. Servir et explorer
+### 3. Serve and explore
 
 ```powershell
-.\scripts\run.ps1 api              # http://localhost:8000/docs : cotation MRP / Agri
-.\scripts\run.ps1 dashboard        # tableau de bord Streamlit
-docker compose up --build          # API + dashboard conteneurisés
+.\scripts\run.ps1 api              # http://localhost:8000/docs : commercial / agricultural quotes
+.\scripts\run.ps1 dashboard        # Streamlit dashboard
+docker compose up --build          # containerised API + dashboard
 ```
 
-Exemple de cotation :
+Example quote:
 
 ```bash
 curl -X POST localhost:8000/quote/mrp -H "Content-Type: application/json" -d '{"lat":48.89,"lon":2.21,"secteur":"restaurant","surface_m2":120,"chiffre_affaires_k":450,"capital_assure":80000,"zone_inondable":1}'
 ```
 
-La réponse détaille la fréquence, le coût moyen, la prime pure, le chargement cat, la prime technique, la prime
-commerciale et les facteurs appliqués.
+The response details frequency, average cost, pure premium, cat loading, technical premium, commercial premium and
+the factors applied.
 
 ---
 
-## Tableau de bord Streamlit
+## Streamlit dashboard
 
-Le dashboard lit les résultats des pipelines (`outputs/`) et les présente comme un comité de pilotage technique.
-Chaque ligne de code est commentée.
+The dashboard reads the pipeline outputs (`outputs/`) and presents them like a technical steering committee pack.
+Every line of code is commented.
 
-| Section | Page | Ce qu'elle montre |
+| Section | Page | What it shows |
 |---|---|---|
-| Pilotage | Rentabilité | S/P attritionnel, graves et cat par exercice, fréquence et coût moyen, S/P par canal, alertes |
-| Pilotage | Réconciliation | contrôles de qualité, écarts comptabilité / base d'étude avec tolérance réglable |
-| Pilotage | Anti-sélection | S/P par décile de prime, A/E du modèle figé, CUSUM, PSI des variables |
-| Tarification | Modèles | Gini et lift (GLM, GAM, GLM pénalisé, GBM), relativités avec IC, SHAP, export du tarif |
-| Tarification | Cotation | devis MRP / Agri en direct, décomposition de la prime de la prime pure à la prime commerciale |
-| Risques extrêmes | Graves | GPD sur incendie et pertes d'exploitation réelles, niveaux de retour, écrêtement interactif |
-| Risques extrêmes | Climat | arrêtés Cat Nat réels, tempêtes Météo-France, courbes AEP / OEP |
+| Steering | Profitability | Attritional, large and cat loss ratio by underwriting year, frequency and average cost, loss ratio by channel, alerts |
+| Steering | Reconciliation | Data-quality checks, accounting vs study base gaps with adjustable tolerance |
+| Steering | Adverse selection | Loss ratio by premium decile, frozen-model A/E, CUSUM, variable PSI |
+| Pricing | Models | Gini and lift (GLM, GAM, penalized GLM, GBM), relativities with CIs, SHAP, tariff export |
+| Pricing | Quote | Live commercial / agricultural quote, premium breakdown from pure to commercial premium |
+| Extreme risks | Large losses | GPD on real fire and business interruption losses, return levels, interactive capping |
+| Extreme risks | Climate | Real Cat Nat decrees, Météo-France storms, AEP / OEP curves |
 
 ```powershell
-iard run --config configs/ci.yaml     # au moins un run doit exister
+iard run --config configs/ci.yaml     # at least one run must exist
 streamlit run dashboard/app.py        # http://localhost:8501
 ```
 
 | | |
 |---|---|
-| ![Accueil](docs/images/dashboard_accueil.png) | ![Rentabilité](docs/images/dashboard_rentabilite.png) |
-| ![Anti-sélection](docs/images/dashboard_antiselection.png) | ![Modèles](docs/images/dashboard_modeles.png) |
-| ![Cotation](docs/images/dashboard_cotation.png) | ![Graves](docs/images/dashboard_graves.png) |
-
-Pour reconstruire le projet étape par étape dans VS Code, suivre le [guide pas à pas](docs/GUIDE_PAS_A_PAS.md).
+| ![Home](docs/images/dashboard_accueil.png) | ![Profitability](docs/images/dashboard_rentabilite.png) |
+| ![Adverse selection](docs/images/dashboard_antiselection.png) | ![Models](docs/images/dashboard_modeles.png) |
+| ![Quote](docs/images/dashboard_cotation.png) | ![Large losses](docs/images/dashboard_graves.png) |
 
 ---
 
@@ -152,54 +159,56 @@ Pour reconstruire le projet étape par étape dans VS Code, suivre le [guide pas
 
 ```
 src/iard_pricing/
-├── config.py                 configuration YAML (héritage extends) validée par Pydantic, empreinte tracée
+├── config.py                 YAML config (extends inheritance) validated by Pydantic, fingerprint tracked
 ├── data/
-│   ├── sources/casdatasets.py  freMTPL2, frecomfire, frebiloss (réel)
-│   ├── sources/opendata.py     GASPAR, communes, Météo-France (réel, via l'API data.gouv)
-│   ├── simulate.py             portefeuille MRP/Agri simulé, vérité terrain connue
-│   ├── geo.py, io.py           référentiel géographique, contrats de données
-├── external/                 connecteurs BAN / Géorisques / Météo-France (cache disque, reprises)
-├── features/                 bases de modélisation, tranches, écrêtement, indexation as-if
+│   ├── sources/casdatasets.py  freMTPL2, frecomfire, frebiloss (real)
+│   ├── sources/opendata.py     GASPAR, municipalities, Météo-France (real, via the data.gouv API)
+│   ├── simulate.py             simulated commercial/agricultural portfolio, known ground truth
+│   ├── geo.py, io.py           geographic reference, data contracts
+├── external/                 BAN / Géorisques / Météo-France connectors (disk cache, retries)
+├── features/                 modelling bases, banding, capping, as-if indexation
 ├── models/                   glm, gam, penalized (Akur8-like), gbm, evaluation, large_losses, tariff
-├── segmentation/zonier.py    zonier crédibilisé et lissé
-├── climate/                  catnat (GASPAR), storms (Météo-France), perils (vulnérabilité, as-if, AEP/OEP)
-├── monitoring/               rentabilité, réconciliation, anti-sélection, dérives
-├── reporting/                figures et rapports HTML autoportants
-├── api/                      FastAPI : /quote/mrp, /quote/agri, /model-info
-├── pipeline.py               pipeline du portefeuille simulé
-├── pipeline_real.py          pipeline sur données réelles
-└── cli.py                    commande `iard`
-tests/        56 tests : vérité terrain, parsers au format officiel, connecteurs HTTP simulés, pipeline, API et dashboard de bout en bout
-sas/ r/       contrôles croisés SAS (PROC GENMOD) et R (glm)
+├── segmentation/zonier.py    credibility-weighted, smoothed geographic zoning
+├── climate/                  catnat (GASPAR), storms (Météo-France), perils (vulnerability, as-if, AEP/OEP)
+├── monitoring/               profitability, reconciliation, adverse selection, drift
+├── reporting/                figures and self-contained HTML reports
+├── api/                      FastAPI: /quote/mrp, /quote/agri, /model-info
+├── pipeline.py               simulated-portfolio pipeline
+├── pipeline_real.py          real-data pipeline
+└── cli.py                    `iard` command
+tests/        58 tests: ground-truth recovery, official-format parsers, mocked HTTP connectors, end-to-end pipeline, API and dashboard
+sas/ r/       SAS (PROC GENMOD) and R (glm) cross-checks
 dashboard/
-├── app.py                    point d'entrée : navigation en 4 sections, 8 pages
-├── outils/                   chargement des résultats (cache), formats français, graphiques Altair
-└── pages/                    accueil, rentabilité, réconciliation, anti-sélection, modèles, cotation, graves, climat
-docs/         méthodologie, guide pas à pas, captures du dashboard
+├── app.py                    entry point: 4 sections, 8 pages
+├── outils/                   result loading (cached), French number formats, Altair charts
+└── pages/                    home, profitability, reconciliation, adverse selection, models, quote, large losses, climate
+docs/         methodology, step-by-step guide, dashboard screenshots
 ```
 
-## Industrialisation
+## Engineering
 
-- **Reproductibilité** : config + graine donnent les mêmes résultats. Chaque run écrit `metrics.json`, `config.json`, les tables
-  et les figures, et s'inscrit dans `outputs/registry.json` (version, commit, empreinte de config).
-- **Qualité** : contrôles bloquants sur les données (`data/io.py`), réconciliation avant étude, tests de récupération des vrais
-  paramètres (GLM, lasso fusionné, GPD, zonier).
-- **CI GitHub Actions** : ruff, tests sur Linux et Windows en Python 3.11 et 3.12, couverture, pipeline réel sur les données
-  CASdatasets, build Docker et test de fumée de l'API.
-- **Performance** : agrégation exacte par cellule tarifaire, que ce soit en statistiques suffisantes Poisson ou en poids Gamma. Sur
-  freMTPL2, la mémoire d'un GLM passe de 5 Go à 2 Go.
+- **Reproducibility**: config + seed give identical results. Each run writes `metrics.json`, `config.json`, tables
+  and figures, and is recorded in `outputs/registry.json` (version, commit, config fingerprint).
+- **Quality**: blocking data checks (`data/io.py`), reconciliation before any study, tests that recover known
+  parameters (GLM, fused lasso, GPD, zoning).
+- **GitHub Actions CI**: ruff, tests on Linux and Windows with Python 3.11 and 3.12, coverage, real-data pipeline on
+  CASdatasets, Docker build and API smoke test.
+- **Performance**: exact aggregation by rating cell (Poisson sufficient statistics, Gamma weights). On freMTPL2 a GLM's
+  memory footprint drops from 5 GB to 2 GB.
 
-## Limites et pistes
+## Limitations and next steps
 
-- freMTPL2 couvre l'auto. Sur un vrai portefeuille MRP/Agri, il suffit de brancher les bases internes : la chaîne est générique.
-- Les arrêtés Cat Nat sont une reconnaissance administrative, pas un coût. On peut les croiser avec les indicateurs CCR et ONRN
-  pour passer en euros.
-- Pistes : clustering spatio-temporel des événements Cat Nat, triangles de développement (IBNR) pour un S/P ultime, suivi des
-  expériences de modèles avec MLflow.
+- freMTPL2 is motor insurance. On a real commercial/agricultural book you plug in the internal bases: the chain is generic.
+- Cat Nat decrees are an administrative recognition, not a cost. Crossing them with CCR and ONRN indicators would
+  convert them into euros.
+- Next steps: spatio-temporal clustering of Cat Nat events, development triangles (IBNR) for an ultimate loss ratio,
+  experiment tracking with MLflow.
 
-## Sources et licences
+## Sources and licences
 
-- Dutang C., Charpentier A., *CASdatasets: Insurance datasets* (GPL ≥ 2). freMTPL2 : Noll, Salzmann & Wüthrich (2018). frecomfire et frebiloss : FFSA.
-- GASPAR, arrêtés de catastrophe naturelle, MTECT, Licence Ouverte 2.0 (data.gouv.fr).
-- Météo-France, données climatologiques de base quotidiennes, Licence Ouverte 2.0.
-- API Découpage administratif (geo.api.gouv.fr), BAN, Géorisques.
+- Dutang C., Charpentier A., *CASdatasets: Insurance datasets* (GPL ≥ 2). freMTPL2: Noll, Salzmann & Wüthrich (2018). frecomfire and frebiloss: FFSA.
+- GASPAR natural catastrophe decrees, French Ministry for Ecological Transition, Licence Ouverte 2.0 (data.gouv.fr).
+- Météo-France, daily basic climatological data, Licence Ouverte 2.0.
+- Administrative boundaries API (geo.api.gouv.fr), BAN, Géorisques.
+
+Released under the MIT licence (see `LICENSE`).

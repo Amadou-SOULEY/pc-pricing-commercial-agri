@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "iard-pricing"
 version = "1.0.0"
-description = "Tarification et pilotage technique de produits IARD Professionnels (MRP) et Agricoles : GLM/GAM, GLM pénalisé, GBM, zonier, risques climatiques, rentabilité."
+description = "Pricing and technical steering of commercial (MRP) and agricultural P&C products: GLM/GAM, penalized GLM, GBM, geographic zoning, climate risk, profitability."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
